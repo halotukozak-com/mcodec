@@ -1,0 +1,41 @@
+package halotukozak.mcodec
+
+import halotukozak.mcodec.annotation.transientDefault
+
+class NullableFieldOmitTest extends munit.FunSuite, JsonConv:
+
+  case class P(a: String, o: Int | Null) derives MCodec
+  case class Q(a: String, s: String | Null = null) derives MCodec
+  case class R(a: String, @transientDefault s: String | Null = "x") derives MCodec
+  case class N(inner: P | Null) derives MCodec
+
+  test("T | Null field absent reads as null"):
+    assertEquals(fromJson[P]("""{"a":"k"}"""), P("k", null))
+
+  test("explicit JSON null reads as null"):
+    assertEquals(fromJson[P]("""{"a":"k","o":null}"""), P("k", null))
+
+  test("present T | Null field reads the value"):
+    assertEquals(fromJson[P]("""{"a":"k","o":3}"""), P("k", 3))
+
+  test("null T | Null field is omitted on write"):
+    assertEquals(P("k", null).toJson, """{"a":"k"}""")
+
+  test("present T | Null field is written"):
+    assertEquals(P("k", 3).toJson, """{"a":"k","o":3}""")
+
+  test("null default is honoured and omitted"):
+    assertEquals(fromJson[Q]("""{"a":"k"}"""), Q("k", null))
+    assertEquals(Q("k", null).toJson, """{"a":"k"}""")
+
+  test("a non-null default still reads when missing"):
+    assertEquals(fromJson[R]("""{"a":"k"}"""), R("k", "x"))
+
+  test("nested nullable product"):
+    assertEquals(N(null).toJson, "{}")
+    assertEquals(fromJson[N]("{}"), N(null))
+    assertEquals(N(P("k", null)).toJson, """{"inner":{"a":"k"}}""")
+
+  test("a plain non-null field is still required"):
+    case class S(a: String) derives MCodec
+    intercept[Exception](fromJson[S]("{}"))

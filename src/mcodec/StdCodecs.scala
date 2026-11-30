@@ -5,7 +5,7 @@ import scala.collection.Factory
 import scala.collection.immutable.HashSet
 import scala.reflect.ClassTag
 
-trait StdCodecs:
+trait StdCodecs extends LowPriorityStdCodecs:
   given intCodec: SimpleCodec[Int]:
     def readSimple(in: SimpleInput): Int = in.readInt()
     def writeSimple(out: SimpleOutput, v: Int): Unit = out.writeInt(v)
@@ -197,3 +197,9 @@ trait StdCodecs:
     scala.compiletime.summonFrom:
       case given MKeyCodec[K] => ObjectMapCodec()
       case _ => PairsMapCodec()
+
+/** Fallbacks that must lose against every specific codec: a `T | Null` given otherwise matches any not-yet-inferred type. */
+trait LowPriorityStdCodecs:
+
+  /** A `T | Null` value: `null` is written and read as JSON null. In a derived product the field is also omitted when null. */
+  given nullableCodec: [T: MCodec] => MCodec[T | Null] = MCodec[T].nullable

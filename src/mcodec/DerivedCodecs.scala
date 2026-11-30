@@ -39,6 +39,7 @@ final class ProductCodec[T](
   defaults: Array[Any | NotExists],
   optionalFlags: Array[Boolean],
   isOption: Array[Boolean],
+  isNullable: Array[Boolean],
   transientDefaultFlags: Array[Boolean],
   outOfOrderFlags: Array[Boolean],
   fromArray: Array[Any] => T,
@@ -57,6 +58,7 @@ final class ProductCodec[T](
   // `forced` (the IgnoreTransientDefaults marker) disables the transient-default omission.
   private def isOmitted(i: Int, p: Product, forced: Boolean): Boolean =
     ((optionalFlags(i) || isOption(i)) && (p.productElement(i) == None)) ||
+      ((optionalFlags(i) || isNullable(i)) && (p.productElement(i) == null)) ||
       (!forced && transientDefaultFlags(i) && defaults(i) != null && defaults(i) == p.productElement(i))
 
   private[mcodec] def writtenFieldCount(value: T, forced: Boolean): Int =
@@ -110,7 +112,8 @@ final class ProductCodec[T](
       if values(i).asInstanceOf[AnyRef] eq Absent then
         values(i) = defaults(i) match
           case NotExists =>
-            if optionalFlags(i) || isOption(i) then None
+            if isNullable(i) then null
+            else if optionalFlags(i) || isOption(i) then None
             else throw new MissingField(s"missing field: ${labels(i)}")
           case d => d
       i += 1

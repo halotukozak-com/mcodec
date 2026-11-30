@@ -26,6 +26,7 @@ trait Derivation:
         .toArrayOf[Any | NotExists],
       optionalFlags.toArrayOf[Boolean](using containsOnly.refl),
       isOptionFlags[m.ElemTypes].toArray,
+      isNullableFlags[m.ElemTypes].toArray,
       transientDefaultFlags.toArrayOf[Boolean](using containsOnly.refl),
       outOfOrderFlags.toArrayOf[Boolean](using containsOnly.refl),
       m.fromUnsafeArray,
@@ -46,6 +47,16 @@ trait Derivation:
     case _: EmptyTuple => Nil
     case _: (Option[?] *: tail) => true :: isOptionFlags[tail]
     case _: (head *: tail) => false :: isOptionFlags[tail]
+
+  /** A field typed `T | Null` is optional like an `Option`: omitted when null, null when missing. */
+  inline def isNullableFlags[Elems <: Tuple]: List[Boolean] = inline compiletime.erasedValue[Elems] match
+    case _: EmptyTuple => Nil
+    case _: (head *: tail) =>
+      // `Null <: head` holds only for a union with Null (under -Yexplicit-nulls), i.e. a `T | Null` field.
+      (inline compiletime.erasedValue[Null] match
+        case _: head => true
+        case _ => false
+      ) :: isNullableFlags[tail]
 
   inline def deriveSum[T](m: Made.SumOf[T]): MCodec[T] =
     inline if m.hasAnnotation[halotukozak.mcodec.annotation.stringEnum] then
