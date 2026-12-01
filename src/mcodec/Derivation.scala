@@ -1,6 +1,7 @@
 package halotukozak.mcodec
 
 import halotukozak.made.*
+import halotukozak.made.annotation.optionalParam
 import halotukozak.mcodec.annotation.{outOfOrder, transientDefault}
 import halotukozak.commons.*
 import scala.annotation.nowarn
@@ -14,8 +15,8 @@ trait Derivation:
     case gm: Made.SingletonOf[T] => deriveSingleton[T](gm)
 
   inline def deriveProduct[T](m: Made.ProductOf[T]): MCodec[T] =
-    val (transientDefaultFlags, outOfOrderFlags) =
-      m.elems.hasAnnotationsByType[(transientDefault, outOfOrder)]
+    val (optionalFlags, transientDefaultFlags, outOfOrderFlags) =
+      m.elems.hasAnnotationsByType[(optionalParam, transientDefault, outOfOrder)]
     ProductCodec[T](
       compiletime.constValue[m.Label],
       compiletime.constValueTuple[m.ElemLabels].toArrayOf[String],
@@ -23,6 +24,7 @@ trait Derivation:
       m.elems
         .mapAs[MadeFieldElem][[e] =>> Any | NotExists]([e <: MadeFieldElem] => elem => elem.default)
         .toArrayOf[Any | NotExists],
+      optionalFlags.toArrayOf[Boolean](using containsOnly.refl),
       emptyBranches[m.ElemTypes].toArray,
       transientDefaultFlags.toArrayOf[Boolean](using containsOnly.refl),
       outOfOrderFlags.toArrayOf[Boolean](using containsOnly.refl),
@@ -40,7 +42,7 @@ trait Derivation:
         .toArrayOf[MCodec[Any]](using containsOnly.refl),
     )
 
-  /** The `SingletonBranch` of each field type, or `null` for a field that is not optional. */
+  /** The `SingletonBranch` of each field type that has one, or `null`. It is used only for `@optionalParam` fields. */
   inline def emptyBranches[Elems <: Tuple]: List[SingletonBranch[[X] =>> Any] | Null] =
     inline compiletime.erasedValue[Elems] match
       case _: EmptyTuple => Nil

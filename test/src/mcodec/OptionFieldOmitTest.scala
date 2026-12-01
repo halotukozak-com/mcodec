@@ -1,10 +1,13 @@
 package halotukozak.mcodec
 
+import halotukozak.made.annotation.optionalParam
+
 class OptionFieldOmitTest extends munit.FunSuite, JsonConv:
 
-  case class P(o: Option[Int]) derives MCodec
+  case class P(@optionalParam o: Option[Int]) derives MCodec
+  case class Bare(o: Option[Int]) derives MCodec
 
-  test("bare Option field absent reads as None (STD-02 read)"):
+  test("@optionalParam Option field absent reads as None"):
     assertEquals(fromJson[P]("{}"), P(None))
 
   test("present Option field reads as Some"):
@@ -13,5 +16,9 @@ class OptionFieldOmitTest extends munit.FunSuite, JsonConv:
   test("present Option field writes value"):
     assertEquals(P(Some(3)).toJson, "{\"o\":3}")
 
-  test("absent Option omitted on write"):
+  test("@optionalParam None is omitted on write"):
     assertEquals(P(None).toJson, "{}")
+
+  test("a bare Option field is not optional: None is written and the field is required"):
+    assertEquals(Bare(None).toJson, "{\"o\":null}")
+    intercept[MissingField](fromJson[Bare]("{}"))

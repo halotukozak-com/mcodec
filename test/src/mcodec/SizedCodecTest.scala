@@ -31,8 +31,8 @@ class SizedCodecTest extends munit.FunSuite, JsonConv:
   test("product declares exact field count for all-present case"):
     assertEquals(declaredOf(AllPresent(1, "y", true)), 3)
 
-  test("product omits bare None from the declared count"):
-    assertEquals(declaredOf(WithBareOption(1, None)), 1)
+  test("product counts a bare None, which is written"):
+    assertEquals(declaredOf(WithBareOption(1, None)), 2)
     assertEquals(declaredOf(WithBareOption(1, Some(2))), 2)
 
   test("product omits optional-param None from the declared count"):

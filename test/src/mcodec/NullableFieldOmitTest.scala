@@ -1,13 +1,15 @@
 package halotukozak.mcodec
 
+import halotukozak.made.annotation.optionalParam
 import halotukozak.mcodec.annotation.transientDefault
 
 class NullableFieldOmitTest extends munit.FunSuite, JsonConv:
 
-  case class P(a: String, o: Int | Null) derives MCodec
-  case class Q(a: String, s: String | Null = null) derives MCodec
+  case class P(a: String, @optionalParam o: Int | Null) derives MCodec
+  case class Bare(a: String, o: Int | Null) derives MCodec
+  case class Q(a: String, @optionalParam s: String | Null = null) derives MCodec
   case class R(a: String, @transientDefault s: String | Null = "x") derives MCodec
-  case class N(inner: P | Null) derives MCodec
+  case class N(@optionalParam inner: P | Null) derives MCodec
 
   test("T | Null field absent reads as null"):
     assertEquals(fromJson[P]("""{"a":"k"}"""), P("k", null))
@@ -35,6 +37,10 @@ class NullableFieldOmitTest extends munit.FunSuite, JsonConv:
     assertEquals(N(null).toJson, "{}")
     assertEquals(fromJson[N]("{}"), N(null))
     assertEquals(N(P("k", null)).toJson, """{"inner":{"a":"k"}}""")
+
+  test("a bare T | Null field is not optional: null is written and the field is required"):
+    assertEquals(Bare("k", null).toJson, """{"a":"k","o":null}""")
+    intercept[MissingField](fromJson[Bare]("""{"a":"k"}"""))
 
   test("a plain non-null field is still required"):
     case class S(a: String) derives MCodec
