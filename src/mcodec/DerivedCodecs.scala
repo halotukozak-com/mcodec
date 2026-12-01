@@ -40,7 +40,7 @@ final class ProductCodec[T](
   childCodecsByName: => Array[MCodec[Any]],
   defaults: Array[Any | NotExists],
   optionalFlags: Array[Boolean],
-  branches: Array[SingletonBranch[[X] =>> Any] | Null],
+  branches: Array[AnyBranch | Null],
   transientDefaultFlags: Array[Boolean],
   outOfOrderFlags: Array[Boolean],
   fromArray: Array[Any] => T,

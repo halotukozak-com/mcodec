@@ -43,20 +43,11 @@ trait Derivation:
     )
 
   /** The `SingletonBranch` of each field type that has one, or `null`. It is used only for `@optionalParam` fields. */
-  inline def emptyBranches[Elems <: Tuple]: List[SingletonBranch[[X] =>> Any] | Null] =
+  inline def emptyBranches[Elems <: Tuple]: List[AnyBranch | Null] =
     inline compiletime.erasedValue[Elems] match
       case _: EmptyTuple => Nil
       case _: (head *: tail) =>
         emptyBranchOf[head] :: emptyBranches[tail]
-
-  inline def emptyBranchOf[H]: SingletonBranch[[X] =>> Any] | Null =
-    // `Null <: H` holds only for a union with Null (under -Yexplicit-nulls), i.e. a `T | Null` field.
-    inline compiletime.erasedValue[Null] match
-      case _: H => Branch.maybeBranch.asInstanceOf[SingletonBranch[[X] =>> Any]]
-      case _ =>
-        inline compiletime.erasedValue[H] match
-          case _: Option[?] => Branch.optionBranch.asInstanceOf[SingletonBranch[[X] =>> Any]]
-          case _ => null
 
   inline def deriveSum[T](m: Made.SumOf[T]): MCodec[T] =
     inline if m.hasAnnotation[halotukozak.mcodec.annotation.stringEnum] then

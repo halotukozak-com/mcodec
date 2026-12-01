@@ -1,0 +1,40 @@
+package halotukozak.mcodec
+
+import halotukozak.commons.SingletonBranch
+import halotukozak.made.annotation.optionalParam
+
+// A type of our own that has a SingletonBranch is optional with @optionalParam, like Option.
+enum Slot[+A]:
+  case Empty extends Slot[Nothing]
+  case Full(value: A)
+
+object Slot:
+  given SingletonBranch[Slot]:
+    type Failed[T] = Slot.Empty.type
+    type Wrapped[T] = Slot.Full[T]
+    def wrap[T](a: T): Slot.Full[T] = Slot.Full(a)
+    def empty[T]: Slot.Empty.type = Slot.Empty
+    def unwrap[A](elem: Slot[A]): A = elem match
+      case Slot.Full(value) => value
+      case Slot.Empty => throw java.util.NoSuchElementException("unwrap on Empty")
+    def isFailed[A](elem: Slot[A]): Boolean = elem == Slot.Empty
+    def error[A](elem: Slot[A]): Null = null
+
+  given [A: MCodec] => MCodec[Slot[A]] =
+    MCodec[Option[A]].transformed[Slot[A]](_.fold(Slot.Empty)(Slot.Full(_)))(_ match
+      case Slot.Full(value) => Some(value)
+      case Slot.Empty => None,
+    )
+
+class CustomOptionalFieldTest extends munit.FunSuite, JsonConv:
+
+  case class P(a: String, @optionalParam s: Slot[Int]) derives MCodec
+
+  test("an empty field of a custom type is omitted on write"):
+    assertEquals(P("k", Slot.Empty).toJson, """{"a":"k"}""")
+
+  test("a full field is written"):
+    assertEquals(P("k", Slot.Full(3)).toJson, """{"a":"k","s":3}""")
+
+  test("a missing field reads as the empty value"):
+    assertEquals(fromJson[P]("""{"a":"k"}"""), P("k", Slot.Empty))
