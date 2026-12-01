@@ -1,7 +1,6 @@
 package halotukozak.mcodec
 
 import halotukozak.made.*
-import halotukozak.made.annotation.optionalParam
 import halotukozak.mcodec.annotation.{outOfOrder, transientDefault}
 import halotukozak.commons.*
 import scala.annotation.nowarn
@@ -15,8 +14,8 @@ trait Derivation:
     case gm: Made.SingletonOf[T] => deriveSingleton[T](gm)
 
   inline def deriveProduct[T](m: Made.ProductOf[T]): MCodec[T] =
-    val (optionalFlags, transientDefaultFlags, outOfOrderFlags) =
-      m.elems.hasAnnotationsByType[(optionalParam, transientDefault, outOfOrder)]
+    val (transientDefaultFlags, outOfOrderFlags) =
+      m.elems.hasAnnotationsByType[(transientDefault, outOfOrder)]
     ProductCodec[T](
       compiletime.constValue[m.Label],
       compiletime.constValueTuple[m.ElemLabels].toArrayOf[String],
@@ -24,9 +23,7 @@ trait Derivation:
       m.elems
         .mapAs[MadeFieldElem][[e] =>> Any | NotExists]([e <: MadeFieldElem] => elem => elem.default)
         .toArrayOf[Any | NotExists],
-      optionalFlags.toArrayOf[Boolean](using containsOnly.refl),
-      isOptionFlags[m.ElemTypes].toArray,
-      isNullableFlags[m.ElemTypes].toArray,
+      emptyBranches[m.ElemTypes].toArray,
       transientDefaultFlags.toArrayOf[Boolean](using containsOnly.refl),
       outOfOrderFlags.toArrayOf[Boolean](using containsOnly.refl),
       m.fromUnsafeArray,
@@ -43,20 +40,21 @@ trait Derivation:
         .toArrayOf[MCodec[Any]](using containsOnly.refl),
     )
 
-  inline def isOptionFlags[Elems <: Tuple]: List[Boolean] = inline compiletime.erasedValue[Elems] match
-    case _: EmptyTuple => Nil
-    case _: (Option[?] *: tail) => true :: isOptionFlags[tail]
-    case _: (head *: tail) => false :: isOptionFlags[tail]
+  /** The `SingletonBranch` of each field type, or `null` for a field that is not optional. */
+  inline def emptyBranches[Elems <: Tuple]: List[SingletonBranch[[X] =>> Any] | Null] =
+    inline compiletime.erasedValue[Elems] match
+      case _: EmptyTuple => Nil
+      case _: (head *: tail) =>
+        emptyBranchOf[head] :: emptyBranches[tail]
 
-  /** A field typed `T | Null` is optional like an `Option`: omitted when null, null when missing. */
-  inline def isNullableFlags[Elems <: Tuple]: List[Boolean] = inline compiletime.erasedValue[Elems] match
-    case _: EmptyTuple => Nil
-    case _: (head *: tail) =>
-      // `Null <: head` holds only for a union with Null (under -Yexplicit-nulls), i.e. a `T | Null` field.
-      (inline compiletime.erasedValue[Null] match
-        case _: head => true
-        case _ => false
-      ) :: isNullableFlags[tail]
+  inline def emptyBranchOf[H]: SingletonBranch[[X] =>> Any] | Null =
+    // `Null <: H` holds only for a union with Null (under -Yexplicit-nulls), i.e. a `T | Null` field.
+    inline compiletime.erasedValue[Null] match
+      case _: H => Branch.maybeBranch.asInstanceOf[SingletonBranch[[X] =>> Any]]
+      case _ =>
+        inline compiletime.erasedValue[H] match
+          case _: Option[?] => Branch.optionBranch.asInstanceOf[SingletonBranch[[X] =>> Any]]
+          case _ => null
 
   inline def deriveSum[T](m: Made.SumOf[T]): MCodec[T] =
     inline if m.hasAnnotation[halotukozak.mcodec.annotation.stringEnum] then
