@@ -23,8 +23,7 @@ object Slot:
   given [A: MCodec] => MCodec[Slot[A]] =
     MCodec[Option[A]].transformed[Slot[A]](_.fold(Slot.Empty)(Slot.Full(_)))(_ match
       case Slot.Full(value) => Some(value)
-      case Slot.Empty => None,
-    )
+      case Slot.Empty => None)
 
 class CustomOptionalFieldTest extends munit.FunSuite, JsonConv:
 
