@@ -38,7 +38,7 @@ final class ProductCodec[T](
   childCodecsByName: => Array[MCodec[Any]],
   defaults: Array[Any | NotExists],
   optionalFlags: Array[Boolean],
-  isOption: Array[Boolean],
+  branches: Array[AnyBranch | Null],
   transientDefaultFlags: Array[Boolean],
   outOfOrderFlags: Array[Boolean],
   fromArray: Array[Any] => T,
@@ -52,11 +52,19 @@ final class ProductCodec[T](
   private lazy val genCodecs = genCodecsByName
   private val fields = new FieldLookup(labels)
 
+  // Only an `@optionalParam` field is optional: omitted when empty, and empty when missing. Without the annotation
+  // `None` and `null` are written like any other value.
+  private val empties = Array.tabulate(labels.length)(i => if optionalFlags(i) then branches(i) else null)
+
   // Single source of truth for both counting and writing. Structural `==` is the
   // transient-default contract; Array-typed defaults compare by reference (rarely omitted).
   // `forced` (the IgnoreTransientDefaults marker) disables the transient-default omission.
+  private def isEmpty(i: Int, value: Any): Boolean = empties(i) match
+    case null => false
+    case empty => empty.isFailed(value)
+
   private def isOmitted(i: Int, p: Product, forced: Boolean): Boolean =
-    ((optionalFlags(i) || isOption(i)) && (p.productElement(i) == None)) ||
+    isEmpty(i, p.productElement(i)) ||
       (!forced && transientDefaultFlags(i) && defaults(i) != null && defaults(i) == p.productElement(i))
 
   private[mcodec] def writtenFieldCount(value: T, forced: Boolean): Int =
@@ -110,8 +118,9 @@ final class ProductCodec[T](
       if values(i).asInstanceOf[AnyRef] eq Absent then
         values(i) = defaults(i) match
           case NotExists =>
-            if optionalFlags(i) || isOption(i) then None
-            else throw new MissingField(s"missing field: ${labels(i)}")
+            empties(i) match
+              case null => throw new MissingField(s"missing field: ${labels(i)}")
+              case empty => empty.empty[Any]
           case d => d
       i += 1
     fromArray(values)

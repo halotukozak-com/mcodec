@@ -5,6 +5,10 @@ import halotukozak.made.annotation.optionalParam
 import halotukozak.mcodec.annotation.{outOfOrder, transientDefault}
 import halotukozak.commons.*
 import scala.annotation.nowarn
+import scala.quoted.*
+
+/** The type of a branch whose type constructor is forgotten: only `isFailed` and `empty` are used, on erased values. */
+private[mcodec] type AnyBranch = SingletonBranch[[X] =>> Any]
 
 trait Derivation:
   this: MCodec.type =>
@@ -25,7 +29,7 @@ trait Derivation:
         .mapAs[MadeFieldElem][[e] =>> Any | NotExists]([e <: MadeFieldElem] => elem => elem.default)
         .toArrayOf[Any | NotExists],
       optionalFlags.toArrayOf[Boolean](using containsOnly.refl),
-      isOptionFlags[m.ElemTypes].toArray,
+      emptyBranches[m.ElemTypes].toArray,
       transientDefaultFlags.toArrayOf[Boolean](using containsOnly.refl),
       outOfOrderFlags.toArrayOf[Boolean](using containsOnly.refl),
       m.fromUnsafeArray,
@@ -42,10 +46,18 @@ trait Derivation:
         .toArrayOf[MCodec[Any]](using containsOnly.refl),
     )
 
-  inline def isOptionFlags[Elems <: Tuple]: List[Boolean] = inline compiletime.erasedValue[Elems] match
-    case _: EmptyTuple => Nil
-    case _: (Option[?] *: tail) => true :: isOptionFlags[tail]
-    case _: (head *: tail) => false :: isOptionFlags[tail]
+  /** The `SingletonBranch` of each field type that has one, or `null`. It is used only for `@optionalParam` fields. */
+  inline def emptyBranches[Elems <: Tuple]: List[AnyBranch | Null] =
+    inline compiletime.erasedValue[Elems] match
+      case _: EmptyTuple => Nil
+      case _: (head *: tail) =>
+        emptyBranchOf[head] :: emptyBranches[tail]
+
+  /**
+   * The `SingletonBranch` of the field type `H`: for a `T | Null` (`Null` in any position of the union) or for any
+   * `F[A]` that has an instance; `null` when there is none.
+   */
+  inline def emptyBranchOf[H]: AnyBranch | Null = ${ Derivation.emptyBranchOfImpl[H] }
 
   inline def deriveSum[T](m: Made.SumOf[T]): MCodec[T] =
     inline if m.hasAnnotation[halotukozak.mcodec.annotation.stringEnum] then
@@ -130,3 +142,17 @@ trait Derivation:
     m.unwrap,
     compiletime.summonInline[MCodec[m.ElemType]],
   )
+
+object Derivation:
+  def emptyBranchOfImpl[H: Type](using Quotes): Expr[AnyBranch | Null] =
+    import quotes.reflect.*
+    def erased(branch: Expr[SingletonBranch[?]]): Expr[AnyBranch | Null] = '{ $branch.asInstanceOf[AnyBranch] }
+    // With explicit nulls `Null <:< H` holds when `H` admits `null`; `Any` does too, but it is not a `Maybe`.
+    if TypeRepr.of[Null] <:< TypeRepr.of[H] && !(TypeRepr.of[Any] <:< TypeRepr.of[H]) then
+      erased('{ Branch.maybeBranch })
+    else
+      TypeRepr.of[H].dealias match
+        case AppliedType(constructor, List(_)) =>
+          constructor.asType match
+            case '[type f[_]; f] => Expr.summon[SingletonBranch[f]].fold('{ null })(erased)
+        case _ => '{ null }
