@@ -1,7 +1,5 @@
 package halotukozak.mcodec
 
-import halotukozak.commons.{Branch, SingletonBranch}
-
 import halotukozak.made.NotExists
 
 private val Absent: AnyRef = new AnyRef
