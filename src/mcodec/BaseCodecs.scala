@@ -1,6 +1,7 @@
 package halotukozak.mcodec
 
 import language.experimental.captureChecking
+import language.experimental.separationChecking
 
 trait NullSafeCodec[T] extends MCodec[T]:
   def readNonNull(input: Input): T

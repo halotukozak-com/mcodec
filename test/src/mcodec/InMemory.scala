@@ -1,7 +1,9 @@
 package halotukozak.mcodec
 
-// capture checking is off here: the in-memory outputs capture their `sink` function, and cannot be returned
-// as the pure `ListOutput` / `ObjectOutput` types they implement (see CAPTURE_CHECKING.md)
+import language.experimental.captureChecking
+
+// separation checking is off here: it has `var` fields in classes that do not extend `Stateful` or `Mutable` (see
+// CAPTURE_CHECKING.md)
 
 // Test-only in-memory Input/Output fixture proving the Plan-01 contract.
 // NOT shipped library API. The real backend is JSON.
@@ -95,7 +97,9 @@ final class InMemoryObjectInput(fields: Vector[(String, MValue)]) extends Object
     idx += 1
     new InMemoryFieldInput(name, v)
   override def peekField(name: String): Option[FieldInput] =
-    fields.find(_._1 == name).map((n, v) => new InMemoryFieldInput(n, v))
+    fields.find(_._1 == name) match
+      case Some((n, v)) => Some(new InMemoryFieldInput(n, v))
+      case None => None
   def getNextNamedField(name: String): FieldInput =
     peekField(name) match
       case Some(fi) => fi

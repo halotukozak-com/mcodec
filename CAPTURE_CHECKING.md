@@ -11,7 +11,12 @@ benchmark module is not part of the library and is left as it is). There is no g
 `-language:experimental.captureChecking` flag: a file that cannot be checked yet stays out, with a comment at its
 top saying why, and is listed below.
 
-Checked with Scala 3.9.0. Every file not listed here has capture checking on.
+Separation checking is switched on the same way, with `import language.experimental.separationChecking` next to it
+(Scala 3.9.0 needs both). It is off in the files listed under
+[Files with capture checking but without separation checking](#files-with-capture-checking-but-without-separation-checking);
+every other file with capture checking has it on.
+
+Checked with Scala 3.9.0 on the JVM. Every file not listed here has capture checking on.
 
 ## Files without capture checking
 
@@ -58,6 +63,44 @@ Checked with Scala 3.9.0. Every file not listed here has capture checking on.
 | `test/src/mcodec/TypedFailureTest.scala` | [Derivation does not type](#derivation-does-not-type) |
 | `test/src/mcodec/WireParityTest.scala` | [Derivation does not type](#derivation-does-not-type) |
 
+## Files with capture checking but without separation checking
+
+| File | Reason |
+|------|--------|
+| `src/mcodec/BsonCodecs.scala` | [`ObjectId` over an `Array[Byte]`](#objectid-over-an-arraybyte) |
+| `src/mcodec/BsonInput.scala` | [Mutable variables in classes that are not `Stateful`](#mutable-variables-in-classes-that-are-not-stateful) |
+| `src/mcodec/BsonOutput.scala` | [`Array` does not conform to a plain `Array`](#array-does-not-conform-to-a-plain-array) |
+| `src/mcodec/BsonTypes.scala` | [`ObjectId` over an `Array[Byte]`](#objectid-over-an-arraybyte) |
+| `src/mcodec/CborInput.scala` | [Mutable variables in classes that are not `Stateful`](#mutable-variables-in-classes-that-are-not-stateful) |
+| `src/mcodec/CborOutput.scala` | [Mutable variables in classes that are not `Stateful`](#mutable-variables-in-classes-that-are-not-stateful) |
+| `src/mcodec/DerivedCodecs.scala` | [`Array` does not conform to a plain `Array`](#array-does-not-conform-to-a-plain-array) |
+| `src/mcodec/Input.scala` | [Mutable variables in classes that are not `Stateful`](#mutable-variables-in-classes-that-are-not-stateful) |
+| `src/mcodec/JsonInput.scala` | [Mutable variables in classes that are not `Stateful`](#mutable-variables-in-classes-that-are-not-stateful) |
+| `src/mcodec/JsonOutput.scala` | [Mutable variables in classes that are not `Stateful`](#mutable-variables-in-classes-that-are-not-stateful) |
+| `src/mcodec/ManualCodecs.scala` | [Hidden capabilities](#hidden-capabilities) |
+| `src/mcodec/Marker.scala` | [Hidden capabilities](#hidden-capabilities) |
+| `src/mcodec/Output.scala` | [Mutable variables in classes that are not `Stateful`](#mutable-variables-in-classes-that-are-not-stateful) |
+| `src/mcodec/Replay.scala` | [Mutable variables in classes that are not `Stateful`](#mutable-variables-in-classes-that-are-not-stateful) |
+| `src/mcodec/StdCodecs.scala` | [`Array` does not conform to a plain `Array`](#array-does-not-conform-to-a-plain-array) |
+| `test/src-jvm/mcodec/IoContractExtJvmOnlyTest.scala` | [Hidden capabilities](#hidden-capabilities) |
+| `test/src-jvm/mcodec/JavaEnumCodecTest.scala` | [Hidden capabilities](#hidden-capabilities) |
+| `test/src/mcodec/BsonBackend.scala` | [`Array` does not conform to a plain `Array`](#array-does-not-conform-to-a-plain-array) |
+| `test/src/mcodec/BsonConv.scala` | [Hidden capabilities](#hidden-capabilities) |
+| `test/src/mcodec/BsonRoundTripTest.scala` | [`ObjectId` over an `Array[Byte]`](#objectid-over-an-arraybyte) |
+| `test/src/mcodec/CborBackend.scala` | [`Array` does not conform to a plain `Array`](#array-does-not-conform-to-a-plain-array) |
+| `test/src/mcodec/CborConv.scala` | [`Array` does not conform to a plain `Array`](#array-does-not-conform-to-a-plain-array) |
+| `test/src/mcodec/CborFormatTest.scala` | [`Array` does not conform to a plain `Array`](#array-does-not-conform-to-a-plain-array) |
+| `test/src/mcodec/EnumStringTest.scala` | [`Array` does not conform to a plain `Array`](#array-does-not-conform-to-a-plain-array) |
+| `test/src/mcodec/ExtendedStdCodecsTest.scala` | [`Array` does not conform to a plain `Array`](#array-does-not-conform-to-a-plain-array) |
+| `test/src/mcodec/ForSealedEnumTest.scala` | [`Array` does not conform to a plain `Array`](#array-does-not-conform-to-a-plain-array) |
+| `test/src/mcodec/InMemory.scala` | [Mutable variables in classes that are not `Stateful`](#mutable-variables-in-classes-that-are-not-stateful) |
+| `test/src/mcodec/IoContractExtTest.scala` | [Hidden capabilities](#hidden-capabilities) |
+| `test/src/mcodec/IoContractTest.scala` | [Hidden capabilities](#hidden-capabilities) |
+| `test/src/mcodec/JavaHashSetIntTest.scala` | [Hidden capabilities](#hidden-capabilities) |
+| `test/src/mcodec/ManualApiTest.scala` | [Hidden capabilities](#hidden-capabilities) |
+| `test/src/mcodec/RoundTrip.scala` | [Hidden capabilities](#hidden-capabilities) |
+| `test/src/mcodec/StdCodecsTest.scala` | [`Array` does not conform to a plain `Array`](#array-does-not-conform-to-a-plain-array) |
+
 ## Reasons
 
 ### Codecs that capture functions
@@ -103,3 +146,26 @@ Required: Tuple.Map[...]
 So every test file that derives a codec stays out, and so would any user file that does. This is the same compiler
 limitation as in commons and made (halotukozak-com/commons#103, halotukozak-com/made#208). `Derivation.scala` also
 uses an inline summon fallback (`case given MCodec[head] => ...`) that no longer types.
+
+### Mutable variables in classes that are not `Stateful`
+
+`private var pos = 0` in a reader or writer class fails with `Mutable variable pos is defined in a class that does not
+extend Stateful or Mutable. The variable needs to be annotated with untrackedCaptures to allow this.` Making the cursor
+classes `caps.Mutable` (or annotating each `var`) would fix it, but changes the classes' public capture behaviour, so it
+is left for a separate change.
+
+### `Array` does not conform to a plain `Array`
+
+With separation checking an `Array[T]` value has the type `Array[T]^{any.rd}`, and it no longer conforms to `Array[T]` or
+`Array[T]^{}` where the code, a library signature (`new String(bytes, ...)`, scalacheck's `Buildable`) or a codec
+(`MCodec[Array[Int]]`) asks for one. Writing to an array held read-only fails too (`Cannot call update method update`).
+
+### `ObjectId` over an `Array[Byte]`
+
+`ObjectId` is a value class over `Array[Byte]`; `ObjectId.this.bytes` cannot flow into the capture set `{}` that a plain
+`ObjectId` has, so every file that uses `ObjectId` is affected, `BsonCodecs.scala` included.
+
+### Hidden capabilities
+
+`Separation failure`: an argument, a returned `this` (`readSimple(): SimpleInput = this`) or an inferred tuple such as
+`(Output^, () => MValue^{})` hides capabilities that another part of the same value captures, so the two parts overlap.

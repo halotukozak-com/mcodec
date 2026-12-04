@@ -1,7 +1,9 @@
 package halotukozak.mcodec
 
-// capture checking is off here: the derived codec classes keep their child codecs and functions in fields, and
-// their pure base traits (`ObjectCodec`, ...) do not allow those captures (see CAPTURE_CHECKING.md)
+import language.experimental.captureChecking
+
+// separation checking is off here: `Array` values do not conform where the code expects a plain `Array`
+// (`Array[T]^{any.rd}` is not `Array[T]`) (see CAPTURE_CHECKING.md)
 
 import halotukozak.made.NotExists
 

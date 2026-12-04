@@ -1,12 +1,12 @@
 package halotukozak.mcodec
 
-// capture checking is off here: `transformed` and friends return a `new MCodec` that captures their function
-// arguments, and `MCodec` is a pure trait, so the result cannot be typed as a plain `MCodec[U]` (see CAPTURE_CHECKING.md)
+import language.experimental.captureChecking
+import language.experimental.separationChecking
 
 import halotukozak.made.*
 
 trait MCodec[T]:
-  self =>
+  self: MCodec[T]^ =>
 
   def read(input: Input): T
 
@@ -15,7 +15,7 @@ trait MCodec[T]:
   inline final def transform[U](inline onWrite: U => T, inline onRead: T => U): MCodec[U] =
     MCodec.create(in => onRead(read(in)), (out, u) => write(out, onWrite(u)))
 
-  final def transformed[U](onRead: T => U)(onWrite: U => T): MCodec[U] = new:
+  final def transformed[U](onRead: T => U)(onWrite: U => T): MCodec[U]^{this, onRead, onWrite} = new:
     def read(input: Input): U =
       try onRead(self.read(input))
       catch case scala.util.control.NonFatal(e) => throw ReadFailure("onRead conversion failed", e)
@@ -24,7 +24,7 @@ trait MCodec[T]:
       catch case scala.util.control.NonFatal(e) => throw WriteFailure("onWrite conversion failed", e)
       self.write(output, t)
 
-  final def nullable: MCodec[T | Null] = new:
+  final def nullable: MCodec[T | Null]^{this} = new:
     def read(input: Input): T | Null =
       if input.readNull() then null else self.read(input)
     def write(output: Output, value: T | Null): Unit = value match
@@ -39,11 +39,11 @@ object MCodec extends StdCodecs, ManualCodecs, JavaCodecs, Derivation, BsonCodec
   def read[T: MCodec as codec](input: Input): T = codec.read(input)
   def write[T: MCodec as codec](output: Output, value: T): Unit = codec.write(output, value)
 
-  def create[T](readFun: Input => T, writeFun: (Output, T) => Unit): MCodec[T] = new:
+  def create[T](readFun: Input => T, writeFun: (Output, T) => Unit): MCodec[T]^{readFun, writeFun} = new:
     def read(input: Input): T = readFun(input)
     def write(output: Output, value: T): Unit = writeFun(output, value)
 
-  def makeLazy[T](codec: => MCodec[T]): MCodec[T] = new:
+  def makeLazy[T](codec: => MCodec[T]^): MCodec[T]^{codec} = new:
     private lazy val c = codec
     def read(input: Input): T = c.read(input)
     def write(output: Output, value: T): Unit = c.write(output, value)
@@ -53,7 +53,7 @@ object MCodec extends StdCodecs, ManualCodecs, JavaCodecs, Derivation, BsonCodec
    * Implemented via the `IgnoreTransientDefaults` Output marker, so it works for ANY codec and
    * recurses into nested products. Read is unchanged.
    */
-  def forceTransientDefaults[T](codec: MCodec[T]): MCodec[T] = new:
+  def forceTransientDefaults[T](codec: MCodec[T]^): MCodec[T]^{codec} = new:
     def read(input: Input): T = codec.read(input)
     def write(output: Output, value: T): Unit =
       codec.write(output.withMarkers(Marker.IgnoreTransientDefaults), value)

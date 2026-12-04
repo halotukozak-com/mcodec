@@ -2,6 +2,9 @@ package halotukozak.mcodec
 
 import language.experimental.captureChecking
 
+// separation checking is off here: `Array` values do not conform where the code expects a plain `Array`
+// (`Array[T]^{any.rd}` is not `Array[T]`) (see CAPTURE_CHECKING.md)
+
 import java.util as ju
 import scala.collection.Factory
 import scala.collection.immutable.HashSet

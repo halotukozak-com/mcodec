@@ -2,6 +2,9 @@ package halotukozak.mcodec
 
 import language.experimental.captureChecking
 
+// separation checking is off here: `ObjectId` wraps an `Array[Byte]`, and the capability of its `bytes` cannot flow
+// into a pure `ObjectId` (see CAPTURE_CHECKING.md)
+
 import org.scalacheck.{Arbitrary, Gen}
 import halotukozak.mcodec.MKeyCodec.given
 

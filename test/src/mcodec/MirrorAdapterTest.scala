@@ -1,6 +1,7 @@
 package halotukozak.mcodec
 
 import language.experimental.captureChecking
+import language.experimental.separationChecking
 
 import halotukozak.made.*
 import halotukozak.made.annotation.name

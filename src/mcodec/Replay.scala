@@ -2,6 +2,9 @@ package halotukozak.mcodec
 
 import language.experimental.captureChecking
 
+// separation checking is off here: it has `var` fields in classes that do not extend `Stateful` or `Mutable` (see
+// CAPTURE_CHECKING.md)
+
 // Backend-agnostic, fully-materialised snapshot of an Input value, used by FlatSumCodec
 // to buffer a flat object's fields and replay them (in any order) into the selected case
 // body codec. The snapshot is INDEPENDENT of the live cursor: each value is
@@ -123,8 +126,9 @@ final class ReplayObjectInput(fields: Vector[(String, CapturedValue)]) extends O
     idx += 1
     new CapturedFieldInput(name, v)
   def getNextNamedField(name: String): FieldInput =
-    while idx < fields.length do
-      val (n, v) = fields(idx)
-      idx += 1
-      if n == name then return new CapturedFieldInput(n, v)
-    throw ReadFailure(s"missing field: $name")
+    val found = fields.indexWhere(_._1 == name, idx)
+    if found < 0 then
+      idx = fields.length
+      throw ReadFailure(s"missing field: $name")
+    idx = found + 1
+    new CapturedFieldInput(name, fields(found)._2)

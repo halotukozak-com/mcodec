@@ -1,16 +1,18 @@
 package halotukozak.mcodec
 
-// capture checking is off here: `OutputAndSimpleOutput.writeSimple()` returns `this`, which is `OutputAndSimpleOutput^{any}`,
-// and cannot flow into the pure `SimpleOutput` result type (see CAPTURE_CHECKING.md)
+import language.experimental.captureChecking
 
-trait Output:
+// separation checking is off here: it has `var` fields in classes that do not extend `Stateful` or `Mutable` (see
+// CAPTURE_CHECKING.md)
+
+trait Output extends caps.ExclusiveCapability:
   def writeNull(): Unit
   def writeSimple(): SimpleOutput
   def writeList(): ListOutput
   def writeObject(): ObjectOutput
   def hasMarker(marker: Marker): Boolean = false
 
-trait SimpleOutput:
+trait SimpleOutput extends caps.ExclusiveCapability:
   def writeString(str: String): Unit
   def writeBoolean(b: Boolean): Unit
   def writeInt(i: Int): Unit
@@ -33,7 +35,7 @@ trait SimpleOutput:
     // PLATFORM-SEAM: java.util.Base64 (JVM-only; replace behind a platform seam in cross-build Phase F)
     writeString(java.util.Base64.getEncoder.nn.encodeToString(bytes).nn)
 
-trait SequentialOutput:
+trait SequentialOutput extends caps.ExclusiveCapability:
   def finish(): Unit
   def declareSize(size: Int): Unit = ()
   def knownSize: Int = -1

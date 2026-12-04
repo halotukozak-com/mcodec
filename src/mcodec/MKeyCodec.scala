@@ -1,7 +1,7 @@
 package halotukozak.mcodec
 
-// capture checking is off here: the factories return a codec that captures their function arguments, which
-// cannot be typed as the pure codec type they declare (see CAPTURE_CHECKING.md)
+import language.experimental.captureChecking
+import language.experimental.separationChecking
 
 trait MKeyCodec[K]:
   def writeKey(key: K): String
@@ -10,7 +10,7 @@ trait MKeyCodec[K]:
 object MKeyCodec:
   def apply[K: MKeyCodec as k]: MKeyCodec[K] = k
 
-  def create[K](w: K => String, r: String => K): MKeyCodec[K] = new:
+  def create[K](w: K => String, r: String => K): MKeyCodec[K]^{w, r} = new:
     def writeKey(key: K): String = w(key)
     def readKey(name: String): K = r(name)
 
