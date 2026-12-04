@@ -1,5 +1,7 @@
 package halotukozak.mcodec
 
+import language.experimental.captureChecking
+
 import java.io.ByteArrayOutputStream
 
 private def writeMajor(out: ByteArrayOutputStream, major: Int, arg: Long): Unit =

@@ -1,5 +1,7 @@
 package halotukozak.mcodec
 
+import language.experimental.captureChecking
+
 trait NullSafeCodec[T] extends MCodec[T]:
   def readNonNull(input: Input): T
   def writeNonNull(output: Output, value: T): Unit

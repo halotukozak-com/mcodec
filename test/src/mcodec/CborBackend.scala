@@ -1,5 +1,7 @@
 package halotukozak.mcodec
 
+import language.experimental.captureChecking
+
 object CborBackend extends Backend:
   type Repr = Array[Byte]
   def output(): (Output, () => Repr) =

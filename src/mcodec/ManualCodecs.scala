@@ -1,5 +1,8 @@
 package halotukozak.mcodec
 
+// capture checking is off here: the factories return a codec that captures their function arguments, which
+// cannot be typed as the pure codec type they declare (see CAPTURE_CHECKING.md)
+
 import scala.reflect.ClassTag
 
 trait ManualCodecs:

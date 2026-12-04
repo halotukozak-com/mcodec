@@ -1,5 +1,7 @@
 package halotukozak.mcodec
 
+import language.experimental.captureChecking
+
 import java.util as ju
 
 // Passes on JVM and Scala.js; crashes the Scala Native runtime with

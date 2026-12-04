@@ -1,5 +1,7 @@
 package halotukozak.mcodec
 
+import language.experimental.captureChecking
+
 trait JsonConv:
   extension (x: Any) def toJson[T >: x.type: MCodec]: String = Json.write[T](x)
 

@@ -1,5 +1,7 @@
 package halotukozak.mcodec
 
+import language.experimental.captureChecking
+
 class JsonErrorTest extends munit.FunSuite, JsonConv:
 
   private def readInput[T: MCodec as codec](json: String): T =

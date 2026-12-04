@@ -1,5 +1,7 @@
 package halotukozak.mcodec
 
+import language.experimental.captureChecking
+
 import halotukozak.mcodec.MKeyCodec.given
 
 class JsonFormatTest extends munit.FunSuite, JsonConv:

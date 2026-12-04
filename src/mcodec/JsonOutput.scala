@@ -1,5 +1,7 @@
 package halotukozak.mcodec
 
+import language.experimental.captureChecking
+
 import scala.annotation.switch
 
 // Double/Float#toString renders whole numbers as "2.0" on the JVM but "2" on Scala.js;

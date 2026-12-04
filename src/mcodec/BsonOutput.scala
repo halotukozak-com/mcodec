@@ -1,5 +1,7 @@
 package halotukozak.mcodec
 
+import language.experimental.captureChecking
+
 import java.io.ByteArrayOutputStream
 
 // Growable buffer that additionally allows patching a previously-reserved int32 length

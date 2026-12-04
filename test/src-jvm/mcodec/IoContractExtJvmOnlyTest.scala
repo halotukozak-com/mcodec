@@ -1,5 +1,7 @@
 package halotukozak.mcodec
 
+import language.experimental.captureChecking
+
 // Scala.js represents Float as a Double under the hood (no native 32-bit float
 // type), so it doesn't preserve exact Float bit patterns: values can drift
 // through Double precision, and -0.0f loses its sign bit. Both are genuine

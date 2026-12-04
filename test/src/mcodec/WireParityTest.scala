@@ -1,5 +1,8 @@
 package halotukozak.mcodec
 
+// capture checking is off here: `MCodec` derivation does not type under it; the derived tuple types carry
+// capture-set variables and `Tuple.Map` cannot reduce on them (see CAPTURE_CHECKING.md)
+
 import halotukozak.mcodec.MKeyCodec.given
 
 final case class WireCase[T](value: T, json: String, cbor: String)(using val codec: MCodec[T])

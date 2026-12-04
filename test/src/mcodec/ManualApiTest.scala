@@ -1,5 +1,7 @@
 package halotukozak.mcodec
 
+import language.experimental.captureChecking
+
 class ManualApiTest extends munit.FunSuite, JsonConv:
 
   case class Wrap(n: Int)

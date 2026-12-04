@@ -1,5 +1,8 @@
 package halotukozak.mcodec
 
+// capture checking is off here: `transformed` and friends return a `new MCodec` that captures their function
+// arguments, and `MCodec` is a pure trait, so the result cannot be typed as a plain `MCodec[U]` (see CAPTURE_CHECKING.md)
+
 import halotukozak.made.*
 
 trait MCodec[T]:

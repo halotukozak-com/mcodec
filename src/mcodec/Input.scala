@@ -1,5 +1,8 @@
 package halotukozak.mcodec
 
+// capture checking is off here: `InputAndSimpleInput.readSimple()` returns `this`, which is `InputAndSimpleInput^{any}`,
+// and cannot flow into the pure `SimpleInput` result type (see CAPTURE_CHECKING.md)
+
 enum InputKind:
   case Null, String, Boolean, Number, List, Object
 

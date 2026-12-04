@@ -1,5 +1,7 @@
 package halotukozak.mcodec
 
+import language.experimental.captureChecking
+
 class JsonReaderTest extends munit.FunSuite:
 
   private def read[T](json: String)(f: JsonInput => T): T =

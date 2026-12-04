@@ -1,5 +1,7 @@
 package halotukozak.mcodec
 
+import language.experimental.captureChecking
+
 import scala.compiletime.testing.typeCheckErrors
 
 class CollisionTest extends munit.FunSuite:

@@ -1,5 +1,7 @@
 package halotukozak.mcodec
 
+import language.experimental.captureChecking
+
 final class CborReader(bytes: Array[Byte]):
   private var pos = 0
 

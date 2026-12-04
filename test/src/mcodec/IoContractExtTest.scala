@@ -1,5 +1,7 @@
 package halotukozak.mcodec
 
+import language.experimental.captureChecking
+
 import MValue.*
 
 class IoContractExtTest extends munit.FunSuite:
