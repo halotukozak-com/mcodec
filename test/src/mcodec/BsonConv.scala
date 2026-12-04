@@ -1,5 +1,7 @@
 package halotukozak.mcodec
 
+import language.experimental.captureChecking
+
 trait BsonConv:
   private def hex(bytes: Array[Byte]): String =
     val sb = new StringBuilder

@@ -1,5 +1,7 @@
 package halotukozak.mcodec
 
+import language.experimental.captureChecking
+
 import halotukozak.made.annotation.transparent
 
 class TransparentAnnotTest extends munit.FunSuite, JsonConv:

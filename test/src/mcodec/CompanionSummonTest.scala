@@ -1,5 +1,7 @@
 package halotukozak.mcodec
 
+import language.experimental.captureChecking
+
 object Wrapped:
   case class Tagged(raw: String)
   object Tagged:

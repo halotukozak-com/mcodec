@@ -1,5 +1,7 @@
 package halotukozak.mcodec
 
+import language.experimental.captureChecking
+
 object MarkerFixtures:
   object MarkerA extends Marker
   object MarkerB extends Marker

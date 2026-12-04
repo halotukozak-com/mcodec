@@ -1,5 +1,7 @@
 package halotukozak.mcodec
 
+import language.experimental.captureChecking
+
 final class BsonReader(bytes: Array[Byte]):
   private var pos = 0
 

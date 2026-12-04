@@ -1,5 +1,8 @@
 package halotukozak.mcodec
 
+// capture checking is off here: `OutputAndSimpleOutput.writeSimple()` returns `this`, which is `OutputAndSimpleOutput^{any}`,
+// and cannot flow into the pure `SimpleOutput` result type (see CAPTURE_CHECKING.md)
+
 trait Output:
   def writeNull(): Unit
   def writeSimple(): SimpleOutput

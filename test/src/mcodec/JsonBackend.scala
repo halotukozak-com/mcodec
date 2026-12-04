@@ -1,5 +1,7 @@
 package halotukozak.mcodec
 
+import language.experimental.captureChecking
+
 object JsonBackend extends Backend:
   type Repr = String
   def output(): (Output, () => Repr) =

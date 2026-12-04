@@ -1,5 +1,7 @@
 package halotukozak.mcodec
 
+import language.experimental.captureChecking
+
 enum PathSegment:
   case Field(name: String)
   case Index(i: Int)

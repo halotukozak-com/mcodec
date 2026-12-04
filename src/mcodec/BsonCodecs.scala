@@ -1,5 +1,7 @@
 package halotukozak.mcodec
 
+import language.experimental.captureChecking
+
 /**
  * Manual codecs for BSON-native types with no natural JSON/CBOR representation. Each detects
  * whether it is running against the BSON backend (via the `BsonExtOutput`/`BsonExtInput`

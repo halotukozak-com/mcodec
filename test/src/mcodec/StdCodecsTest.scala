@@ -1,5 +1,7 @@
 package halotukozak.mcodec
 
+import language.experimental.captureChecking
+
 import halotukozak.mcodec.MKeyCodec.given
 import halotukozak.mcodec.MValue.*
 import org.scalacheck.{Arbitrary, Gen}

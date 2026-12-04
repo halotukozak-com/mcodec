@@ -1,5 +1,7 @@
 package halotukozak.mcodec
 
+import language.experimental.captureChecking
+
 class JsonWriterTest extends munit.FunSuite:
 
   private def emit(f: JsonOutput => Unit): String =

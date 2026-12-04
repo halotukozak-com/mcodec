@@ -1,5 +1,7 @@
 package halotukozak.mcodec
 
+import language.experimental.captureChecking
+
 object ForSealedEnumFixtures:
   // Un-annotated: its derived `given` is the default nested-object codec.
   // `MCodec.forSealedEnum` is the EXPLICIT opt-in (GenCodec parity), not the annotation.

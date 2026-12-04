@@ -1,5 +1,8 @@
 package halotukozak.mcodec
 
+// capture checking is off here: the in-memory outputs capture their `sink` function, and cannot be returned
+// as the pure `ListOutput` / `ObjectOutput` types they implement (see CAPTURE_CHECKING.md)
+
 // Test-only in-memory Input/Output fixture proving the Plan-01 contract.
 // NOT shipped library API. The real backend is JSON.
 

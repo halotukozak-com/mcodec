@@ -1,5 +1,7 @@
 package halotukozak.mcodec
 
+import language.experimental.captureChecking
+
 import halotukozak.mcodec.MValue.*
 
 import java.util as ju

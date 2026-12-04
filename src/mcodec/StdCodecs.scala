@@ -1,5 +1,7 @@
 package halotukozak.mcodec
 
+import language.experimental.captureChecking
+
 import java.util as ju
 import scala.collection.Factory
 import scala.collection.immutable.HashSet

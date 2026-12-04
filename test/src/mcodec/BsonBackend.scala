@@ -1,5 +1,7 @@
 package halotukozak.mcodec
 
+import language.experimental.captureChecking
+
 object BsonBackend extends Backend:
   type Repr = Array[Byte]
   def output(): (Output, () => Repr) =

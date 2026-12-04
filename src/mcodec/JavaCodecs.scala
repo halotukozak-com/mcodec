@@ -1,5 +1,7 @@
 package halotukozak.mcodec
 
+import language.experimental.captureChecking
+
 import java.lang as jl
 import java.math as jm
 import java.util as ju

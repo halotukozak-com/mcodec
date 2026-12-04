@@ -1,5 +1,7 @@
 package halotukozak.mcodec
 
+import language.experimental.captureChecking
+
 import scala.annotation.switch
 
 enum JsonToken:

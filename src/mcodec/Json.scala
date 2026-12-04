@@ -1,5 +1,7 @@
 package halotukozak.mcodec
 
+import language.experimental.captureChecking
+
 object Json:
   def read[T: MCodec as codec](s: String): T =
     val reader = new JsonReader(s)

@@ -1,5 +1,7 @@
 package halotukozak.mcodec
 
+import language.experimental.captureChecking
+
 // Backend-agnostic, fully-materialised snapshot of an Input value, used by FlatSumCodec
 // to buffer a flat object's fields and replay them (in any order) into the selected case
 // body codec. The snapshot is INDEPENDENT of the live cursor: each value is

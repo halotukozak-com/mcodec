@@ -1,5 +1,7 @@
 package halotukozak.mcodec
 
+import language.experimental.captureChecking
+
 class RoundTripStubTest extends RoundTrip(InMemoryBackend):
 
   given MCodec[Int] = new SimpleCodec[Int]:
