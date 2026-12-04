@@ -1,7 +1,6 @@
 package halotukozak.mcodec
 
-// capture checking is off here: the derived codec classes keep their child codecs and functions in fields, and
-// their pure base traits (`ObjectCodec`, ...) do not allow those captures (see CAPTURE_CHECKING.md)
+import language.experimental.captureChecking
 
 import halotukozak.made.NotExists
 

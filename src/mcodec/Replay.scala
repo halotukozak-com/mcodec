@@ -123,8 +123,9 @@ final class ReplayObjectInput(fields: Vector[(String, CapturedValue)]) extends O
     idx += 1
     new CapturedFieldInput(name, v)
   def getNextNamedField(name: String): FieldInput =
-    while idx < fields.length do
-      val (n, v) = fields(idx)
-      idx += 1
-      if n == name then return new CapturedFieldInput(n, v)
-    throw ReadFailure(s"missing field: $name")
+    val found = fields.indexWhere(_._1 == name, idx)
+    if found < 0 then
+      idx = fields.length
+      throw ReadFailure(s"missing field: $name")
+    idx = found + 1
+    new CapturedFieldInput(name, fields(found)._2)

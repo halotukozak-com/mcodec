@@ -1,12 +1,11 @@
 package halotukozak.mcodec
 
-// capture checking is off here: `InputAndSimpleInput.readSimple()` returns `this`, which is `InputAndSimpleInput^{any}`,
-// and cannot flow into the pure `SimpleInput` result type (see CAPTURE_CHECKING.md)
+import language.experimental.captureChecking
 
 enum InputKind:
   case Null, String, Boolean, Number, List, Object
 
-trait Input:
+trait Input extends caps.ExclusiveCapability:
   /** Returns true (and consumes the value) if it is null, otherwise returns false and leaves the cursor. */
   def readNull(): Boolean
   def readSimple(): SimpleInput
@@ -21,7 +20,7 @@ trait Input:
    */
   def peekKind(): InputKind = throw ReadFailure("peekKind not supported by this backend")
 
-trait SimpleInput:
+trait SimpleInput extends caps.ExclusiveCapability:
   def readString(): String
   def readBoolean(): Boolean
   def readInt(): Int
@@ -53,7 +52,7 @@ trait SimpleInput:
     // PLATFORM-SEAM: java.util.Base64 (JVM-only; replace behind a platform seam in cross-build Phase F)
     java.util.Base64.getDecoder.nn.decode(readString()).nn
 
-trait SequentialInput:
+trait SequentialInput extends caps.ExclusiveCapability:
   def hasNext: Boolean
   def skipRemaining(): Unit
 
