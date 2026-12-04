@@ -1,6 +1,7 @@
 package halotukozak.mcodec
 
 import language.experimental.captureChecking
+import language.experimental.separationChecking
 
 enum PathSegment:
   case Field(name: String)

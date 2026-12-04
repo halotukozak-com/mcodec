@@ -1,6 +1,7 @@
 package halotukozak.mcodec
 
 import language.experimental.captureChecking
+import language.experimental.separationChecking
 
 object Json:
   def read[T: MCodec as codec](s: String): T =

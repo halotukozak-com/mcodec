@@ -2,6 +2,9 @@ package halotukozak.mcodec
 
 import language.experimental.captureChecking
 
+// separation checking is off here: it has `var` fields in classes that do not extend `Stateful` or `Mutable` (see
+// CAPTURE_CHECKING.md)
+
 import scala.annotation.switch
 
 // Double/Float#toString renders whole numbers as "2.0" on the JVM but "2" on Scala.js;

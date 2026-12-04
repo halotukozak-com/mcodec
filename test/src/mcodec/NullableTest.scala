@@ -1,6 +1,7 @@
 package halotukozak.mcodec
 
 import language.experimental.captureChecking
+import language.experimental.separationChecking
 
 class NullableTest extends munit.FunSuite, JsonConv, UnionSafeCompare:
   given MCodec[String | Null] = MCodec[String].nullable

@@ -2,6 +2,9 @@ package halotukozak.mcodec
 
 import language.experimental.captureChecking
 
+// separation checking is off here: `Array` values do not conform where the code expects a plain `Array`
+// (`Array[T]^{any.rd}` is not `Array[T]`) (see CAPTURE_CHECKING.md)
+
 object CborBackend extends Backend:
   type Repr = Array[Byte]
   def output(): (Output, () => Repr) =

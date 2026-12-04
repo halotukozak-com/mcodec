@@ -2,6 +2,9 @@ package halotukozak.mcodec
 
 import language.experimental.captureChecking
 
+// separation checking is off here: it has `var` fields in classes that do not extend `Stateful` or `Mutable` (see
+// CAPTURE_CHECKING.md)
+
 final class CborReader(bytes: Array[Byte]):
   private var pos = 0
 

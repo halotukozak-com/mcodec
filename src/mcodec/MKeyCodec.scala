@@ -1,6 +1,7 @@
 package halotukozak.mcodec
 
 import language.experimental.captureChecking
+import language.experimental.separationChecking
 
 trait MKeyCodec[K]:
   def writeKey(key: K): String

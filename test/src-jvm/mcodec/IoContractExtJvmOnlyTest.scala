@@ -2,6 +2,9 @@ package halotukozak.mcodec
 
 import language.experimental.captureChecking
 
+// separation checking is off here: separation failure: a closure or a returned `this` hides capabilities that another
+// part of the result captures (see CAPTURE_CHECKING.md)
+
 // Scala.js represents Float as a Double under the hood (no native 32-bit float
 // type), so it doesn't preserve exact Float bit patterns: values can drift
 // through Double precision, and -0.0f loses its sign bit. Both are genuine
