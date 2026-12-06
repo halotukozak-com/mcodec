@@ -67,7 +67,6 @@ Checked with Scala 3.9.0 on the JVM. Every file not listed here has capture chec
 
 | File | Reason |
 |------|--------|
-| `src/mcodec/BsonCodecs.scala` | [`ObjectId` over an `Array[Byte]`](#objectid-over-an-arraybyte) |
 | `src/mcodec/BsonInput.scala` | [Mutable variables in classes that are not `Stateful`](#mutable-variables-in-classes-that-are-not-stateful) |
 | `src/mcodec/BsonOutput.scala` | [`Array` does not conform to a plain `Array`](#array-does-not-conform-to-a-plain-array) |
 | `src/mcodec/BsonTypes.scala` | [`ObjectId` over an `Array[Byte]`](#objectid-over-an-arraybyte) |
@@ -163,7 +162,7 @@ With separation checking an `Array[T]` value has the type `Array[T]^{any.rd}`, a
 ### `ObjectId` over an `Array[Byte]`
 
 `ObjectId` is a value class over `Array[Byte]`; `ObjectId.this.bytes` cannot flow into the capture set `{}` that a plain
-`ObjectId` has, so every file that uses `ObjectId` is affected, `BsonCodecs.scala` included.
+`ObjectId` has, so `BsonTypes.scala` and the tests that build one are affected.
 
 ### Hidden capabilities
 
