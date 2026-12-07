@@ -2,8 +2,8 @@ package halotukozak.mcodec
 
 import language.experimental.captureChecking
 
-// separation checking is off here: it has `var` fields in classes that do not extend `Stateful` or `Mutable` (see
-// CAPTURE_CHECKING.md)
+// separation checking is off here: mutable fields
+// https://github.com/halotukozak-com/mcodec/issues/179
 
 // Backend-agnostic, fully-materialised snapshot of an Input value, used by FlatSumCodec
 // to buffer a flat object's fields and replay them (in any order) into the selected case

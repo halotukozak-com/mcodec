@@ -1,7 +1,7 @@
 package halotukozak.mcodec
 
-// capture checking is off here: the commons `containsOnly` evidence does not reduce on capture-annotated tuples,
-// and the `inline` summon fallback (`case given MCodec[head]`) no longer types (see CAPTURE_CHECKING.md)
+// capture and separation checking are off here: derivation fails with `Required: Nothing`
+// https://github.com/halotukozak-com/mcodec/issues/184
 
 import halotukozak.made.*
 import halotukozak.made.annotation.optionalParam

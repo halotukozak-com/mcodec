@@ -2,8 +2,8 @@ package halotukozak.mcodec
 
 import language.experimental.captureChecking
 
-// separation checking is off here: `Array` values do not conform where the code expects a plain `Array`
-// (`Array[T]^{any.rd}` is not `Array[T]`) (see CAPTURE_CHECKING.md)
+// separation checking is off here: `Array` capture sets
+// https://github.com/halotukozak-com/mcodec/issues/180
 
 // Test-only wrapper for byte-string fixtures (Array[Byte] has no structural equals; compare via Arrays.equals).
 final class Bytes(val bytes: Array[Byte]):

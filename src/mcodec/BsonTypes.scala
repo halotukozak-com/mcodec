@@ -2,8 +2,9 @@ package halotukozak.mcodec
 
 import language.experimental.captureChecking
 
-// separation checking is off here: `ObjectId` wraps an `Array[Byte]`, and the capability of its `bytes` cannot flow
-// into a pure `ObjectId` (see CAPTURE_CHECKING.md)
+// separation checking is off here: `Array` capture sets, `ObjectId` wraps an `Array`
+// https://github.com/halotukozak-com/mcodec/issues/180
+// https://github.com/halotukozak-com/mcodec/issues/181
 
 /** A 12-byte MongoDB ObjectId. BSON-native (type 0x07); falls back to a 24-char hex string elsewhere. */
 final class ObjectId private (val bytes: Array[Byte]) extends AnyVal:
