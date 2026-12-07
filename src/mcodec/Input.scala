@@ -2,8 +2,8 @@ package halotukozak.mcodec
 
 import language.experimental.captureChecking
 
-// separation checking is off here: it has `var` fields in classes that do not extend `Stateful` or `Mutable` (see
-// CAPTURE_CHECKING.md)
+// separation checking is off here: compiler separation failures
+// https://github.com/halotukozak-com/mcodec/issues/182
 
 enum InputKind:
   case Null, String, Boolean, Number, List, Object

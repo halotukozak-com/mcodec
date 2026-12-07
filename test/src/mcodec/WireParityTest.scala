@@ -1,7 +1,8 @@
 package halotukozak.mcodec
 
-// capture checking is off here: `MCodec` derivation does not type under it; the derived tuple types carry
-// capture-set variables and `Tuple.Map` cannot reduce on them (see CAPTURE_CHECKING.md)
+// capture and separation checking are off here: `Array` capture sets, `Tuple.Map` does not reduce
+// https://github.com/halotukozak-com/mcodec/issues/180
+// https://github.com/halotukozak-com/mcodec/issues/183
 
 import halotukozak.mcodec.MKeyCodec.given
 

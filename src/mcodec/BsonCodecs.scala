@@ -2,8 +2,8 @@ package halotukozak.mcodec
 
 import language.experimental.captureChecking
 
-// separation checking is off here: `ObjectId` wraps an `Array[Byte]`, and the capability of its `bytes` cannot flow
-// into a pure `ObjectId` (see CAPTURE_CHECKING.md)
+// separation checking is off here: `ObjectId` wraps an `Array`
+// https://github.com/halotukozak-com/mcodec/issues/181
 
 /**
  * Manual codecs for BSON-native types with no natural JSON/CBOR representation. Each detects

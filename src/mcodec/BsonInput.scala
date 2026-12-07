@@ -2,8 +2,9 @@ package halotukozak.mcodec
 
 import language.experimental.captureChecking
 
-// separation checking is off here: it has `var` fields in classes that do not extend `Stateful` or `Mutable` (see
-// CAPTURE_CHECKING.md)
+// separation checking is off here: `Array` capture sets, mutable fields
+// https://github.com/halotukozak-com/mcodec/issues/180
+// https://github.com/halotukozak-com/mcodec/issues/179
 
 final class BsonReader(bytes: Array[Byte]):
   private var pos = 0
