@@ -12,7 +12,7 @@ import java.io.ByteArrayOutputStream
 // by their own total length). `buf`/`count` are inherited protected fields of the JDK class.
 private[mcodec] final class BsonBuffer extends ByteArrayOutputStream, caps.Mutable:
   def position: Int = count
-  def patchInt32LE(at: Int, value: Int): Unit =
+  update def patchInt32LE(at: Int, value: Int): Unit =
     // the JDK field is untracked, so write access has to be asserted
     val bytes = buf.asInstanceOf[Array[Byte]^]
     bytes(at) = (value & 0xff).toByte
@@ -20,30 +20,30 @@ private[mcodec] final class BsonBuffer extends ByteArrayOutputStream, caps.Mutab
     bytes(at + 2) = ((value >>> 16) & 0xff).toByte
     bytes(at + 3) = ((value >>> 24) & 0xff).toByte
 
-private def writeInt32LE(buf: BsonBuffer, i: Int): Unit =
+private def writeInt32LE(buf: BsonBuffer^, i: Int): Unit =
   buf.write(i & 0xff)
   buf.write((i >>> 8) & 0xff)
   buf.write((i >>> 16) & 0xff)
   buf.write((i >>> 24) & 0xff)
 
-private def writeInt64LE(buf: BsonBuffer, l: Long): Unit =
+private def writeInt64LE(buf: BsonBuffer^, l: Long): Unit =
   var s = 0
   while s < 64 do
     buf.write(((l >>> s) & 0xffL).toInt)
     s += 8
 
-private def writeDoubleLE(buf: BsonBuffer, d: Double): Unit =
+private def writeDoubleLE(buf: BsonBuffer^, d: Double): Unit =
   writeInt64LE(buf, java.lang.Double.doubleToLongBits(d))
 
 // cstring: raw UTF-8 bytes + trailing NUL. Must not itself contain an embedded NUL byte.
-private def writeCString(buf: BsonBuffer, s: String): Unit =
+private def writeCString(buf: BsonBuffer^, s: String): Unit =
   val bytes = s.getBytes("UTF-8").nn
   if bytes.contains(0.toByte) then throw WriteFailure(s"BSON cstring must not contain a NUL byte: $s")
   buf.write(bytes)
   buf.write(0)
 
 // BSON "string": int32 byte-length (including the trailing NUL) + UTF-8 bytes + trailing NUL.
-private def writeBsonString(buf: BsonBuffer, s: String): Unit =
+private def writeBsonString(buf: BsonBuffer^, s: String): Unit =
   val bytes = s.getBytes("UTF-8").nn
   writeInt32LE(buf, bytes.length + 1)
   buf.write(bytes)
@@ -70,12 +70,12 @@ final class BsonRootOutput(buf: BsonBuffer^) extends Output:
 // Shared document-body framing (int32 length placeholder, elements, trailing NUL, then patch
 // the length once known) used identically by top-level and nested documents, and by arrays
 // (a BSON array is byte-identical to a document, keyed by decimal-string index).
-private def openDocument(buf: BsonBuffer): Int =
+private def openDocument(buf: BsonBuffer^): Int =
   val start = buf.position
   writeInt32LE(buf, 0)
   start
 
-private def closeDocument(buf: BsonBuffer, start: Int): Unit =
+private def closeDocument(buf: BsonBuffer^, start: Int): Unit =
   buf.write(0)
   buf.patchInt32LE(start, buf.position - start)
 
