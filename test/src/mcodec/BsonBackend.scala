@@ -2,8 +2,8 @@ package halotukozak.mcodec
 
 import language.experimental.captureChecking
 
-// separation checking is off here: `Array` values do not conform where the code expects a plain `Array`
-// (`Array[T]^{any.rd}` is not `Array[T]`) (see CAPTURE_CHECKING.md)
+// separation checking is off here: `Array` capture sets
+// https://github.com/halotukozak-com/mcodec/issues/180
 
 object BsonBackend extends Backend:
   type Repr = Array[Byte]

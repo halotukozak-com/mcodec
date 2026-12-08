@@ -2,8 +2,9 @@ package halotukozak.mcodec
 
 import language.experimental.captureChecking
 
-// separation checking is off here: separation failure: a closure or a returned `this` hides capabilities that another
-// part of the result captures (see CAPTURE_CHECKING.md)
+// separation checking is off here: `Array` capture sets, compiler separation failures
+// https://github.com/halotukozak-com/mcodec/issues/180
+// https://github.com/halotukozak-com/mcodec/issues/182
 
 trait BsonConv:
   private def hex(bytes: Array[Byte]): String =

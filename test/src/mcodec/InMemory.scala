@@ -3,8 +3,9 @@ package halotukozak.mcodec
 import language.experimental.captureChecking
 import caps.any
 
-// separation checking is off here: it has `var` fields in classes that do not extend `Stateful` or `Mutable` (see
-// CAPTURE_CHECKING.md)
+// separation checking is off here: compiler separation failures, mutable fields
+// https://github.com/halotukozak-com/mcodec/issues/182
+// https://github.com/halotukozak-com/mcodec/issues/179
 
 // Test-only in-memory Input/Output fixture proving the Plan-01 contract.
 // NOT shipped library API. The real backend is JSON.
