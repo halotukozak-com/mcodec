@@ -1,12 +1,10 @@
 package halotukozak.mcodec
 
 import language.experimental.captureChecking
-
-// separation checking is off here: `Array` capture sets
-// https://github.com/halotukozak-com/mcodec/issues/180
+import language.experimental.separationChecking
 
 // Test-only wrapper for byte-string fixtures (Array[Byte] has no structural equals; compare via Arrays.equals).
-final class Bytes(val bytes: Array[Byte]):
+final class Bytes(val bytes: Array[Byte]^{}):
   override def equals(o: Any): Boolean = o match
     case b: Bytes => java.util.Arrays.equals(bytes, b.bytes)
     case _ => false
@@ -38,7 +36,7 @@ trait CborConv:
     while i < arr.length do
       arr(i) = Integer.parseInt(clean.substring(i * 2, i * 2 + 2), 16).toByte
       i += 1
-    val reader = new CborReader(arr)
+    val reader = new CborReader(caps.freeze(arr))
     val v = codec.read(new CborInput(reader))
     reader.finishTopLevel()
     v

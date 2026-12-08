@@ -1,12 +1,10 @@
 package halotukozak.mcodec
 
 import language.experimental.captureChecking
-
-// separation checking is off here: `Array` capture sets
-// https://github.com/halotukozak-com/mcodec/issues/180
+import language.experimental.separationChecking
 
 object BsonBackend extends Backend:
-  type Repr = Array[Byte]
+  type Repr = Array[Byte]^{}
   def encode(write: Output^ => Unit): Repr =
     val buf = new BsonBuffer
     write(new BsonRootOutput(buf))

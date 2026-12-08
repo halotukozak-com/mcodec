@@ -1,13 +1,10 @@
 package halotukozak.mcodec
 
 import language.experimental.captureChecking
-
-// separation checking is off here: `Array` capture sets, compiler separation failures
-// https://github.com/halotukozak-com/mcodec/issues/180
-// https://github.com/halotukozak-com/mcodec/issues/182
+import language.experimental.separationChecking
 
 trait BsonConv:
-  private def hex(bytes: Array[Byte]): String =
+  private def hex(bytes: Array[Byte]^{}): String =
     val sb = new StringBuilder
     var i = 0
     while i < bytes.length do
@@ -27,7 +24,7 @@ trait BsonConv:
     while i < arr.length do
       arr(i) = Integer.parseInt(clean.substring(i * 2, i * 2 + 2), 16).toByte
       i += 1
-    val reader = new BsonReader(arr)
+    val reader = new BsonReader(caps.freeze(arr))
     val v = codec.read(new BsonRootInput(reader))
     reader.finishTopLevel()
     v

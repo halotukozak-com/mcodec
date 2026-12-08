@@ -10,7 +10,7 @@ import java.io.ByteArrayOutputStream
 // Growable buffer that additionally allows patching a previously-reserved int32 length
 // field once the byte count it describes becomes known (BSON documents/arrays are prefixed
 // by their own total length). `buf`/`count` are inherited protected fields of the JDK class.
-private[mcodec] final class BsonBuffer extends ByteArrayOutputStream:
+private[mcodec] final class BsonBuffer extends ByteArrayOutputStream, caps.Mutable:
   def position: Int = count
   def patchInt32LE(at: Int, value: Int): Unit =
     // the JDK field is untracked, so write access has to be asserted
@@ -61,7 +61,7 @@ trait BsonExtOutput extends Output:
  * The true top level of a BSON stream. Per the BSON spec every encoded value is a document
  * (there is no bare top-level scalar/array), so only `writeObject()` is legal here.
  */
-final class BsonRootOutput(buf: BsonBuffer) extends Output:
+final class BsonRootOutput(buf: BsonBuffer^) extends Output:
   update def writeNull(): Unit = throw WriteFailure("BSON requires a document at the top level, got null")
   update def writeSimple(): SimpleOutput^{any, this} = throw WriteFailure("BSON requires a document at the top level, got a scalar value")
   update def writeList(): ListOutput^{any, this} = throw WriteFailure("BSON requires a document at the top level, got a list/array")
@@ -79,12 +79,12 @@ private def closeDocument(buf: BsonBuffer, start: Int): Unit =
   buf.write(0)
   buf.patchInt32LE(start, buf.position - start)
 
-final class BsonObjectOutput(buf: BsonBuffer) extends ObjectOutput:
+final class BsonObjectOutput(buf: BsonBuffer^) extends ObjectOutput:
   private val start = openDocument(buf)
   update def writeField(key: String): Output^{any, this} = new BsonValueOutput(buf, key)
   update def finish(): Unit = closeDocument(buf, start)
 
-final class BsonListOutput(buf: BsonBuffer) extends ListOutput:
+final class BsonListOutput(buf: BsonBuffer^) extends ListOutput:
   private val start = openDocument(buf)
   private var idx = 0
   update def writeElement(): Output^{any, this} =
@@ -98,7 +98,7 @@ final class BsonListOutput(buf: BsonBuffer) extends ListOutput:
  * — the tag precedes the name, but we only learn the type once the codec calls one of the `write*`
  * methods below. So the tag + name are emitted lazily, on first write.
  */
-final class BsonValueOutput(buf: BsonBuffer, name: String) extends OutputAndSimpleOutput, BsonExtOutput:
+final class BsonValueOutput(buf: BsonBuffer^, name: String) extends OutputAndSimpleOutput, BsonExtOutput:
   private update def tag(t: Int): Unit =
     buf.write(t)
     writeCString(buf, name)

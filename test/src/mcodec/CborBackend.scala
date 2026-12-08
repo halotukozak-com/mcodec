@@ -1,12 +1,10 @@
 package halotukozak.mcodec
 
 import language.experimental.captureChecking
-
-// separation checking is off here: `Array` capture sets
-// https://github.com/halotukozak-com/mcodec/issues/180
+import language.experimental.separationChecking
 
 object CborBackend extends Backend:
-  type Repr = Array[Byte]
+  type Repr = Array[Byte]^{}
   def encode(write: Output^ => Unit): Repr =
     val baos = new java.io.ByteArrayOutputStream
     write(new CborOutput(baos))

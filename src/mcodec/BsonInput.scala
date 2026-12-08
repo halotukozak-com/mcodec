@@ -51,7 +51,7 @@ final class BsonReader(bytes: Array[Byte]^{}) extends caps.Mutable:
     while pos < bytes.length && bytes(pos) != 0 do pos += 1
     if pos >= bytes.length then throw ReadFailure("unterminated BSON cstring")
     val s = new String(bytes, start, pos - start, "UTF-8")
-    pos += 1 // skip NUL
+    pos += 1 // skip NULL
     s
 
   private[mcodec] update def skipCString(): Unit =
