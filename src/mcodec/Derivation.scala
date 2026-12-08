@@ -1,13 +1,12 @@
 package halotukozak.mcodec
 
-// capture and separation checking are off here: derivation fails with `Required: Nothing`
-// https://github.com/halotukozak-com/mcodec/issues/184
+import language.experimental.captureChecking
+import language.experimental.separationChecking
 
 import halotukozak.made.*
 import halotukozak.made.annotation.optionalParam
 import halotukozak.mcodec.annotation.{outOfOrder, transientDefault}
 import halotukozak.commons.*
-import scala.annotation.nowarn
 import scala.quoted.*
 
 /** The type of a branch whose type constructor is forgotten: only `isFailed` and `empty` are used, on erased values. */
@@ -93,7 +92,7 @@ trait Derivation:
 
   inline def forSealedEnum[T: Made.Of as m]: MCodec[T] = inline m match
     case sm: Made.SumOf[T] =>
-      val caseNames = compiletime.constValueTuple[sm.ElemLabels].toArrayOf[String]
+      val caseNames: Array[String]^{} = caps.freeze(compiletime.constValueTuple[sm.ElemLabels].toArrayOf[String])
       val values = summonOrDeriveCases[sm.ElemTypes].toArray.map:
         case s: SingletonCodec[?] => s.value
         case _ => throw ReadFailure(s"forSealedEnum requires every case to be a singleton")
@@ -130,10 +129,9 @@ trait Derivation:
   inline def summonOrDeriveCases[Elems <: Tuple]: List[MCodec[Any]] = inline compiletime.erasedValue[Elems] match {
     case _: EmptyTuple => Nil
     case _: (head *: tail) =>
-      val c = compiletime.summonFrom:
-        case given MCodec[`head`] => compiletime.summonInline[MCodec[head]]
+      val c: MCodec[head] = compiletime.summonFrom:
+        case codec: MCodec[`head`] => codec
         case _ => MCodec.derived[head]
-      : @nowarn("msg=unused pattern variable")
 
       c.asInstanceOf[MCodec[Any]] :: summonOrDeriveCases[tail]
   }
