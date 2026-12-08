@@ -2,8 +2,7 @@ package halotukozak.mcodec
 
 import language.experimental.captureChecking
 
-// separation checking is off here: compiler separation failures
-// https://github.com/halotukozak-com/mcodec/issues/182
+import language.experimental.separationChecking
 
 import halotukozak.mcodec.MValue.*
 

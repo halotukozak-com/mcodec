@@ -4,6 +4,7 @@ import language.experimental.captureChecking
 
 // separation checking is off here: it passes on a plain compile, but under coverage instrumentation the lifted
 // arguments of the wrappers are reported as hiding `underlying`
+// https://github.com/halotukozak-com/mcodec/issues/188
 import caps.any
 
 trait Marker
