@@ -1,10 +1,8 @@
 package halotukozak.mcodec
 
 import language.experimental.captureChecking
-
-// separation checking is off here: compiler separation failures, mutable fields
-// https://github.com/halotukozak-com/mcodec/issues/182
-// https://github.com/halotukozak-com/mcodec/issues/179
+import language.experimental.separationChecking
+import caps.any
 
 // Test-only in-memory Input/Output fixture proving the Plan-01 contract.
 // NOT shipped library API. The real backend is JSON.
@@ -24,66 +22,66 @@ enum MValue:
 import MValue.*
 
 final class InMemoryOutput(sink: MValue => Unit) extends OutputAndSimpleOutput:
-  def writeNull(): Unit = sink(MNull)
-  def writeString(str: String): Unit = sink(MString(str))
-  def writeBoolean(b: Boolean): Unit = sink(MBool(b))
-  def writeInt(i: Int): Unit = sink(MInt(i))
-  def writeLong(l: Long): Unit = sink(MLong(l))
-  def writeDouble(d: Double): Unit = sink(MDouble(d))
-  def writeBigInt(b: BigInt): Unit = sink(MBigInt(b))
-  def writeBigDecimal(b: BigDecimal): Unit = sink(MBigDecimal(b))
-  def writeList(): ListOutput = new InMemoryListOutput(sink)
-  def writeObject(): ObjectOutput = new InMemoryObjectOutput(sink)
+  update def writeNull(): Unit = sink(MNull)
+  update def writeString(str: String): Unit = sink(MString(str))
+  update def writeBoolean(b: Boolean): Unit = sink(MBool(b))
+  update def writeInt(i: Int): Unit = sink(MInt(i))
+  update def writeLong(l: Long): Unit = sink(MLong(l))
+  update def writeDouble(d: Double): Unit = sink(MDouble(d))
+  update def writeBigInt(b: BigInt): Unit = sink(MBigInt(b))
+  update def writeBigDecimal(b: BigDecimal): Unit = sink(MBigDecimal(b))
+  update def writeList(): ListOutput^{any, this} = new InMemoryListOutput(sink)
+  update def writeObject(): ObjectOutput^{any, this} = new InMemoryObjectOutput(sink)
 
 final class InMemoryListOutput(sink: MValue => Unit) extends ListOutput:
   private val buffer = Vector.newBuilder[MValue]
-  def writeElement(): Output = new InMemoryOutput(v => buffer += v)
-  def finish(): Unit = sink(MList(buffer.result()))
+  update def writeElement(): Output^{any, this} = new InMemoryOutput(v => buffer += v)
+  update def finish(): Unit = sink(MList(buffer.result()))
 
 final class InMemoryObjectOutput(sink: MValue => Unit) extends ObjectOutput:
   private val buffer = Vector.newBuilder[(String, MValue)]
-  def writeField(key: String): Output = new InMemoryOutput(v => buffer += (key -> v))
-  def finish(): Unit = sink(MObj(buffer.result()))
+  update def writeField(key: String): Output^{any, this} = new InMemoryOutput(v => buffer += (key -> v))
+  update def finish(): Unit = sink(MObj(buffer.result()))
 
 class InMemoryInput(value: MValue) extends InputAndSimpleInput:
   private def mismatch(expected: String): Nothing =
     throw ReadFailure(s"expected $expected but got ${value.toString}")
 
-  def readNull(): Boolean = value == MNull
-  def readString(): String = value match
+  update def readNull(): Boolean = value == MNull
+  update def readString(): String = value match
     case MString(s) => s
     case _ => mismatch("string")
-  def readBoolean(): Boolean = value match
+  update def readBoolean(): Boolean = value match
     case MBool(b) => b
     case _ => mismatch("boolean")
-  def readInt(): Int = value match
+  update def readInt(): Int = value match
     case MInt(i) => i
     case _ => mismatch("int")
-  def readLong(): Long = value match
+  update def readLong(): Long = value match
     case MLong(l) => l
     case MInt(i) => i.toLong
     case _ => mismatch("long")
-  def readDouble(): Double = value match
+  update def readDouble(): Double = value match
     case MDouble(d) => d
     case _ => mismatch("double")
-  def readBigInt(): BigInt = value match
+  update def readBigInt(): BigInt = value match
     case MBigInt(b) => b
     case _ => mismatch("bigint")
-  def readBigDecimal(): BigDecimal = value match
+  update def readBigDecimal(): BigDecimal = value match
     case MBigDecimal(b) => b
     case _ => mismatch("bigdecimal")
-  def readList(): ListInput = value match
+  update def readList(): ListInput^{any, this} = value match
     case MList(items) => new InMemoryListInput(items)
     case _ => mismatch("list")
-  def readObject(): ObjectInput = value match
+  update def readObject(): ObjectInput^{any, this} = value match
     case MObj(fields) => new InMemoryObjectInput(fields)
     case _ => mismatch("object")
-  def skip(): Unit = ()
+  update def skip(): Unit = ()
 
 final class InMemoryListInput(items: Vector[MValue]) extends ListInput:
   private var idx = 0
-  def hasNext: Boolean = idx < items.length
-  def nextElement(): Input =
+  update def hasNext: Boolean = idx < items.length
+  update def nextElement(): Input^{any, this} =
     val v = items(idx)
     idx += 1
     new InMemoryInput(v)
@@ -92,72 +90,71 @@ final class InMemoryFieldInput(val fieldName: String, value: MValue) extends InM
 
 final class InMemoryObjectInput(fields: Vector[(String, MValue)]) extends ObjectInput:
   private var idx = 0
-  def hasNext: Boolean = idx < fields.length
-  def nextField(): FieldInput =
+  update def hasNext: Boolean = idx < fields.length
+  update def nextField(): FieldInput^{any, this} =
     val (name, v) = fields(idx)
     idx += 1
     new InMemoryFieldInput(name, v)
-  override def peekField(name: String): Option[FieldInput] =
+  override def peekField(name: String): Option[FieldInput^{any, this}] =
     fields.find(_._1 == name) match
       case Some((n, v)) => Some(new InMemoryFieldInput(n, v))
       case None => None
-  def getNextNamedField(name: String): FieldInput =
+  update def getNextNamedField(name: String): FieldInput^{any, this} =
     peekField(name) match
       case Some(fi) => fi
       case None => throw ReadFailure(s"missing field: $name")
 
 trait Backend:
   type Repr
-  def output(): (Output, () => Repr)
-  def input(repr: Repr): Input
+  def encode(write: Output^ => Unit): Repr
+  def input(repr: Repr): Input^
 
 object InMemoryBackend extends Backend:
   type Repr = MValue
-  def output(): (Output, () => Repr) =
+  def encode(write: Output^ => Unit): Repr =
     var captured: MValue = MNull
-    val out = new InMemoryOutput(v => captured = v)
-    (out, () => captured)
-  def input(repr: Repr): Input = new InMemoryInput(repr)
+    write(new InMemoryOutput(v => captured = v))
+    captured
+  def input(repr: Repr): Input^ = new InMemoryInput(repr)
 
 // JSON declareSize is a no-op; this fixture captures declared sizes so exact element counts are observable.
 final class RecordingOutput(sink: MValue => Unit, record: Int => Unit) extends OutputAndSimpleOutput:
-  def writeNull(): Unit = sink(MNull)
-  def writeString(str: String): Unit = sink(MString(str))
-  def writeBoolean(b: Boolean): Unit = sink(MBool(b))
-  def writeInt(i: Int): Unit = sink(MInt(i))
-  def writeLong(l: Long): Unit = sink(MLong(l))
-  def writeDouble(d: Double): Unit = sink(MDouble(d))
-  def writeBigInt(b: BigInt): Unit = sink(MBigInt(b))
-  def writeBigDecimal(b: BigDecimal): Unit = sink(MBigDecimal(b))
-  def writeList(): ListOutput = new RecordingListOutput(sink, record)
-  def writeObject(): ObjectOutput = new RecordingObjectOutput(sink, record)
+  update def writeNull(): Unit = sink(MNull)
+  update def writeString(str: String): Unit = sink(MString(str))
+  update def writeBoolean(b: Boolean): Unit = sink(MBool(b))
+  update def writeInt(i: Int): Unit = sink(MInt(i))
+  update def writeLong(l: Long): Unit = sink(MLong(l))
+  update def writeDouble(d: Double): Unit = sink(MDouble(d))
+  update def writeBigInt(b: BigInt): Unit = sink(MBigInt(b))
+  update def writeBigDecimal(b: BigDecimal): Unit = sink(MBigDecimal(b))
+  update def writeList(): ListOutput^{any, this} = new RecordingListOutput(sink, record)
+  update def writeObject(): ObjectOutput^{any, this} = new RecordingObjectOutput(sink, record)
 
 final class RecordingListOutput(sink: MValue => Unit, record: Int => Unit) extends ListOutput:
   private val buffer = Vector.newBuilder[MValue]
-  override def declareSize(size: Int): Unit = record(size)
+  override update def declareSize(size: Int): Unit = record(size)
   override def wantsDeclaredSize: Boolean = true
-  def writeElement(): Output = new RecordingOutput(v => buffer += v, record)
-  def finish(): Unit = sink(MList(buffer.result()))
+  update def writeElement(): Output^{any, this} = new RecordingOutput(v => buffer += v, record)
+  update def finish(): Unit = sink(MList(buffer.result()))
 
 final class RecordingObjectOutput(sink: MValue => Unit, record: Int => Unit) extends ObjectOutput:
   private val buffer = Vector.newBuilder[(String, MValue)]
-  override def declareSize(size: Int): Unit = record(size)
+  override update def declareSize(size: Int): Unit = record(size)
   override def wantsDeclaredSize: Boolean = true
-  def writeField(key: String): Output = new RecordingOutput(v => buffer += (key -> v), record)
-  def finish(): Unit = sink(MObj(buffer.result()))
+  update def writeField(key: String): Output^{any, this} = new RecordingOutput(v => buffer += (key -> v), record)
+  update def finish(): Unit = sink(MObj(buffer.result()))
 
 object RecordingBackend extends Backend:
   type Repr = MValue
-  def output(): (Output, () => Repr) =
+  def encode(write: Output^ => Unit): Repr =
     var captured: MValue = MNull
-    val out = new RecordingOutput(v => captured = v, _ => ())
-    (out, () => captured)
-  def input(repr: Repr): Input = new InMemoryInput(repr)
+    write(new RecordingOutput(v => captured = v, _ => ()))
+    captured
+  def input(repr: Repr): Input^ = new InMemoryInput(repr)
 
   /** Encode `value`, returning the encoded value and the declared sizes in write order. */
   def declaredSizes[T: MCodec](value: T): (MValue, List[Int]) =
     var captured: MValue = MNull
     val sizes = List.newBuilder[Int]
-    val out = new RecordingOutput(v => captured = v, n => sizes += n)
-    MCodec.write(out, value)
+    MCodec.write(new RecordingOutput(v => captured = v, n => sizes += n), value)
     (captured, sizes.result())

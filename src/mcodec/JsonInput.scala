@@ -1,17 +1,15 @@
 package halotukozak.mcodec
 
 import language.experimental.captureChecking
-
-// separation checking is off here: compiler separation failures, mutable fields
-// https://github.com/halotukozak-com/mcodec/issues/182
-// https://github.com/halotukozak-com/mcodec/issues/179
+import language.experimental.separationChecking
+import caps.any
 
 import scala.annotation.switch
 
 enum JsonToken:
   case Obj, Arr, Str, Bool, Num
 
-final class JsonReader(s: String):
+final class JsonReader(s: String) extends caps.Mutable:
   private var i = 0
 
   private def posSuffix(at: Int): String =
@@ -27,19 +25,19 @@ final class JsonReader(s: String):
     val col = at - lastNl
     s" (at $line:$col)"
 
-  private def skipWs(): Unit =
+  private update def skipWs(): Unit =
     while i < s.length &&
       ((s.charAt(i): @switch) match
         case ' ' | '\t' | '\n' | '\r' => true
         case _ => false)
     do i += 1
 
-  private def expect(c: Char): Unit =
+  private update def expect(c: Char): Unit =
     skipWs()
     if i >= s.length || s.charAt(i) != c then throw ReadFailure(s"expected '$c'" + posSuffix(i))
     i += 1
 
-  def readRawNumber(): String =
+  update def readRawNumber(): String =
     skipWs()
     val start = i
     if i < s.length && (s.charAt(i) == '-' || s.charAt(i) == '+') then i += 1
@@ -53,7 +51,7 @@ final class JsonReader(s: String):
 
   inline private val NotFastInt = Long.MinValue
 
-  private def fastLong(): Long =
+  private update def fastLong(): Long =
     val start = i
     val n = s.length
     var neg = false
@@ -72,7 +70,7 @@ final class JsonReader(s: String):
     else if neg then -acc
     else acc
 
-  def readLong(): Long =
+  update def readLong(): Long =
     skipWs()
     val v = fastLong()
     if v != NotFastInt then v
@@ -84,7 +82,7 @@ final class JsonReader(s: String):
           val bd = BigDecimal(lex)
           if bd.isValidLong then bd.toLongExact else throw ReadFailure(s"not a Long: $lex")
 
-  def readInt(): Int =
+  update def readInt(): Int =
     skipWs()
     val v = fastLong()
     if v != NotFastInt then
@@ -98,7 +96,7 @@ final class JsonReader(s: String):
           val bd = BigDecimal(lex)
           if bd.isValidInt then bd.toIntExact else throw ReadFailure(s"not an Int: $lex")
 
-  def readRawString(): String =
+  update def readRawString(): String =
     skipWs()
     expect('"')
     val start = i
@@ -141,7 +139,7 @@ final class JsonReader(s: String):
         case other => b.append(other)
     b.toString
 
-  def readNull(): Boolean =
+  update def readNull(): Boolean =
     skipWs()
     if i + 4 <= s.length && s.charAt(i) == 'n' && s.charAt(i + 1) == 'u' && s.charAt(i + 2) == 'l' && s.charAt(
         i + 3,
@@ -151,7 +149,7 @@ final class JsonReader(s: String):
       true
     else false
 
-  def readBoolean(): Boolean =
+  update def readBoolean(): Boolean =
     skipWs()
     if i + 4 <= s.length && s.startsWith("true", i) then
       i += 4
@@ -161,7 +159,7 @@ final class JsonReader(s: String):
       false
     else throw ReadFailure("expected boolean" + posSuffix(i))
 
-  def skipValue(): Unit =
+  update def skipValue(): Unit =
     skipWs()
     if i >= s.length then throw ReadFailure("unexpected end of input" + posSuffix(i))
     (s.charAt(i): @switch) match
@@ -175,7 +173,7 @@ final class JsonReader(s: String):
           if !readNull() then throw ReadFailure("invalid token" + posSuffix(i))
         else readRawNumber(): Unit
 
-  private def skipContainer(open: Char, close: Char): Unit =
+  private update def skipContainer(open: Char, close: Char): Unit =
     expect(open)
     var depth = 1
     while depth > 0 do
@@ -192,12 +190,12 @@ final class JsonReader(s: String):
         case '"' => readRawString(): Unit
         case _ => i += 1
 
-  private[mcodec] def finishTopLevel(): Unit =
+  private[mcodec] update def finishTopLevel(): Unit =
     skipWs()
     if i < s.length then throw ReadFailure("trailing data after top-level value" + posSuffix(i))
 
   // Peek the next significant token kind WITHOUT consuming (for snapshot capture only).
-  private[mcodec] def peekToken: JsonToken =
+  private[mcodec] update def peekToken: JsonToken =
     skipWs()
     if i >= s.length then throw ReadFailure("unexpected end of input" + posSuffix(i))
     (s.charAt(i): @switch) match
@@ -209,46 +207,46 @@ final class JsonReader(s: String):
       case _ => JsonToken.Num
 
   // package-private cursor helpers for list/object inputs
-  private[mcodec] def consume(c: Char): Unit = expect(c)
+  private[mcodec] update def consume(c: Char): Unit = expect(c)
 
-  private[mcodec] def tryConsume(c: Char): Boolean =
+  private[mcodec] update def tryConsume(c: Char): Boolean =
     skipWs()
     if i < s.length && s.charAt(i) == c then
       i += 1
       true
     else false
 
-class JsonInput(reader: JsonReader) extends InputAndSimpleInput:
-  def readNull(): Boolean = reader.readNull()
+class JsonInput(reader: JsonReader^) extends InputAndSimpleInput:
+  update def readNull(): Boolean = reader.readNull()
 
-  def readBoolean(): Boolean = reader.readBoolean()
+  update def readBoolean(): Boolean = reader.readBoolean()
 
-  def readString(): String = reader.readRawString()
+  update def readString(): String = reader.readRawString()
 
-  def readInt(): Int = reader.readInt()
+  update def readInt(): Int = reader.readInt()
 
-  def readLong(): Long = reader.readLong()
+  update def readLong(): Long = reader.readLong()
 
-  def readDouble(): Double = reader.readRawNumber().toDouble
+  update def readDouble(): Double = reader.readRawNumber().toDouble
 
-  override def readFloat(): Float =
+  override update def readFloat(): Float =
     if reader.peekToken == JsonToken.Str then reader.readRawString().toFloat
     else reader.readRawNumber().toFloat
 
-  def readBigInt(): BigInt = BigInt(stripWholeFraction(reader.readRawNumber()))
+  update def readBigInt(): BigInt = BigInt(stripWholeFraction(reader.readRawNumber()))
 
-  def readBigDecimal(): BigDecimal = BigDecimal(reader.readRawNumber())
+  update def readBigDecimal(): BigDecimal = BigDecimal(reader.readRawNumber())
 
-  def readList(): ListInput = new JsonListInput(reader)
+  update def readList(): ListInput^{any, this} = new JsonListInput(reader)
 
-  def readObject(): ObjectInput = new JsonObjectInput(reader)
+  update def readObject(): ObjectInput^{any, this} = new JsonObjectInput(reader)
 
-  def skip(): Unit = reader.skipValue()
+  update def skip(): Unit = reader.skipValue()
 
-  private[mcodec] def peekToken: JsonToken = reader.peekToken
-  private[mcodec] def rawNumber(): String = reader.readRawNumber()
+  private[mcodec] update def peekToken: JsonToken = reader.peekToken
+  private[mcodec] update def rawNumber(): String = reader.readRawNumber()
 
-  override def peekKind(): InputKind = reader.peekToken match
+  override update def peekKind(): InputKind = reader.peekToken match
     case JsonToken.Obj => InputKind.Object
     case JsonToken.Arr => InputKind.List
     case JsonToken.Str => InputKind.String
@@ -259,12 +257,12 @@ class JsonInput(reader: JsonReader) extends InputAndSimpleInput:
     if lex.contains('.') || lex.contains('e') || lex.contains('E') then BigDecimal(lex).toBigInt.toString
     else lex
 
-final class JsonListInput(reader: JsonReader) extends ListInput:
+final class JsonListInput(reader: JsonReader^) extends ListInput:
   private var started = false
   private var ended = false
   private val elem = new JsonInput(reader)
 
-  def hasNext: Boolean =
+  update def hasNext: Boolean =
     if ended then false
     else if !started then
       reader.consume('[')
@@ -279,19 +277,19 @@ final class JsonListInput(reader: JsonReader) extends ListInput:
       ended = true
       false
 
-  def nextElement(): Input = elem
+  update def nextElement(): Input^{any, this} = elem
 
-final class JsonFieldInput(reader: JsonReader) extends JsonInput(reader), FieldInput:
+final class JsonFieldInput(reader: JsonReader^) extends JsonInput(reader), FieldInput:
   // Mutable so JsonObjectInput can reuse one instance per object; a FieldInput is only
   // valid until the next nextField()/hasNext() on its ObjectInput.
   var fieldName: String = ""
 
-final class JsonObjectInput(reader: JsonReader) extends ObjectInput:
+final class JsonObjectInput(reader: JsonReader^) extends ObjectInput:
   private var started = false
   private var ended = false
   private val field = new JsonFieldInput(reader)
 
-  def hasNext: Boolean =
+  update def hasNext: Boolean =
     if ended then false
     else if !started then
       reader.consume('{')
@@ -306,13 +304,13 @@ final class JsonObjectInput(reader: JsonReader) extends ObjectInput:
       ended = true
       false
 
-  def nextField(): FieldInput =
+  update def nextField(): FieldInput^{any, this} =
     val name = reader.readRawString()
     reader.consume(':')
     field.fieldName = name
     field
 
-  def getNextNamedField(name: String): FieldInput =
+  update def getNextNamedField(name: String): FieldInput^{any, this} =
     val f = nextField()
     if f.fieldName == name then f
     else throw ReadFailure(s"expected field '$name' but got '${f.fieldName}'")

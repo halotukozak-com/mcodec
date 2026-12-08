@@ -2,8 +2,7 @@ package halotukozak.mcodec
 
 import language.experimental.captureChecking
 
-// separation checking is off here: compiler separation failures
-// https://github.com/halotukozak-com/mcodec/issues/182
+import language.experimental.separationChecking
 
 // Scala.js represents Float as a Double under the hood (no native 32-bit float
 // type), so it doesn't preserve exact Float bit patterns: values can drift
@@ -13,15 +12,13 @@ import language.experimental.captureChecking
 // See https://github.com/halotukozak-com/mcodec/issues/23
 class IoContractExtJvmOnlyTest extends munit.FunSuite:
 
-  private def jsonHarvest(write: SimpleOutput => Unit): String =
-    val (out, get) = JsonBackend.output()
-    write(out.writeSimple())
-    get()
+  private def jsonHarvest(write: SimpleOutput^ => Unit): String =
+    JsonBackend.encode(out => write(out.writeSimple()))
 
-  private def jsonRead[A](s: String)(read: SimpleInput => A): A =
+  private def jsonRead[A](s: String)(read: SimpleInput^ => A): A =
     JsonBackend.input(s).readSimple().pipeRead(read)
 
-  extension (in: SimpleInput) private def pipeRead[A](read: SimpleInput => A): A = read(in)
+  extension (in: SimpleInput^) private def pipeRead[A](read: SimpleInput^ => A): A = read(in)
 
   test("Float JSON does not drift through Double for 1.1f"):
     val s = jsonHarvest(_.writeFloat(1.1f))

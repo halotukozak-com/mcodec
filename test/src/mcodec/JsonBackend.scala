@@ -5,7 +5,8 @@ import language.experimental.separationChecking
 
 object JsonBackend extends Backend:
   type Repr = String
-  def output(): (Output, () => Repr) =
+  def encode(write: Output^ => Unit): Repr =
     val sb = new StringBuilder
-    (new JsonOutput(sb), () => sb.toString)
-  def input(repr: Repr): Input = new JsonInput(new JsonReader(repr))
+    write(new JsonOutput(sb))
+    sb.toString
+  def input(repr: Repr): Input^ = new JsonInput(new JsonReader(repr))

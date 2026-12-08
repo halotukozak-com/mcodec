@@ -1,44 +1,42 @@
 package halotukozak.mcodec
 
 import language.experimental.captureChecking
+import language.experimental.separationChecking
+import caps.any
 
-// separation checking is off here: `Array` capture sets, compiler separation failures
-// https://github.com/halotukozak-com/mcodec/issues/180
-// https://github.com/halotukozak-com/mcodec/issues/182
-
-trait Output extends caps.ExclusiveCapability:
-  def writeNull(): Unit
-  def writeSimple(): SimpleOutput
-  def writeList(): ListOutput
-  def writeObject(): ObjectOutput
+trait Output extends caps.Stateful, caps.ExclusiveCapability:
+  update def writeNull(): Unit
+  update def writeSimple(): SimpleOutput^{any, this}
+  update def writeList(): ListOutput^{any, this}
+  update def writeObject(): ObjectOutput^{any, this}
   def hasMarker(marker: Marker): Boolean = false
 
-trait SimpleOutput extends caps.ExclusiveCapability:
-  def writeString(str: String): Unit
-  def writeBoolean(b: Boolean): Unit
-  def writeInt(i: Int): Unit
-  def writeLong(l: Long): Unit
-  def writeDouble(d: Double): Unit
-  def writeBigInt(b: BigInt): Unit
-  def writeBigDecimal(b: BigDecimal): Unit
+trait SimpleOutput extends caps.Stateful, caps.ExclusiveCapability:
+  update def writeString(str: String): Unit
+  update def writeBoolean(b: Boolean): Unit
+  update def writeInt(i: Int): Unit
+  update def writeLong(l: Long): Unit
+  update def writeDouble(d: Double): Unit
+  update def writeBigInt(b: BigInt): Unit
+  update def writeBigDecimal(b: BigDecimal): Unit
 
-  def writeByte(b: Byte): Unit = writeInt(b.toInt)
+  update def writeByte(b: Byte): Unit = writeInt(b.toInt)
 
-  def writeShort(s: Short): Unit = writeInt(s.toInt)
+  update def writeShort(s: Short): Unit = writeInt(s.toInt)
 
-  def writeChar(c: Char): Unit = writeString(c.toString)
+  update def writeChar(c: Char): Unit = writeString(c.toString)
 
-  def writeFloat(f: Float): Unit = writeDouble(f.toDouble)
+  update def writeFloat(f: Float): Unit = writeDouble(f.toDouble)
 
-  def writeTimestamp(millis: Long): Unit = writeLong(millis)
+  update def writeTimestamp(millis: Long): Unit = writeLong(millis)
 
-  def writeBinary(bytes: Array[Byte]): Unit =
+  update def writeBinary(bytes: Array[Byte]^{}): Unit =
     // PLATFORM-SEAM: java.util.Base64 (JVM-only; replace behind a platform seam in cross-build Phase F)
     writeString(java.util.Base64.getEncoder.nn.encodeToString(bytes).nn)
 
-trait SequentialOutput extends caps.ExclusiveCapability:
-  def finish(): Unit
-  def declareSize(size: Int): Unit = ()
+trait SequentialOutput extends caps.Stateful, caps.ExclusiveCapability:
+  update def finish(): Unit
+  update def declareSize(size: Int): Unit = ()
   def knownSize: Int = -1
   def hasMarker(marker: Marker): Boolean = false
 
@@ -50,10 +48,10 @@ trait SequentialOutput extends caps.ExclusiveCapability:
   def wantsDeclaredSize: Boolean = false
 
 trait ListOutput extends SequentialOutput:
-  def writeElement(): Output
+  update def writeElement(): Output^{any, this}
 
 trait ObjectOutput extends SequentialOutput:
-  def writeField(key: String): Output
+  update def writeField(key: String): Output^{any, this}
 
 trait OutputAndSimpleOutput extends Output, SimpleOutput:
-  final def writeSimple(): SimpleOutput = this
+  final update def writeSimple(): SimpleOutput^{any, this} = this

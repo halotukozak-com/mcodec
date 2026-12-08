@@ -1,10 +1,8 @@
 package halotukozak.mcodec
 
 import language.experimental.captureChecking
-
-// separation checking is off here: compiler separation failures, mutable fields
-// https://github.com/halotukozak-com/mcodec/issues/182
-// https://github.com/halotukozak-com/mcodec/issues/179
+import language.experimental.separationChecking
+import caps.any
 
 import scala.annotation.switch
 
@@ -52,68 +50,68 @@ private def writeJsonString(sb: StringBuilder, s: String): Unit =
   sb.append('"')
 
 final class JsonOutput(sb: StringBuilder) extends OutputAndSimpleOutput:
-  def writeNull(): Unit =
+  update def writeNull(): Unit =
     sb.append("null")
 
-  def writeBoolean(b: Boolean): Unit =
+  update def writeBoolean(b: Boolean): Unit =
     sb.append(b)
 
-  def writeInt(i: Int): Unit =
+  update def writeInt(i: Int): Unit =
     sb.append(i)
 
-  def writeLong(l: Long): Unit =
+  update def writeLong(l: Long): Unit =
     sb.append(l)
 
-  def writeBigInt(b: BigInt): Unit =
+  update def writeBigInt(b: BigInt): Unit =
     sb.append(b.toString)
 
-  def writeDouble(d: Double): Unit =
+  update def writeDouble(d: Double): Unit =
     if java.lang.Double.isFinite(d) then sb.append(numberString(d.toString))
     else
       sb.append('"')
       sb.append(d.toString)
       sb.append('"')
 
-  override def writeFloat(f: Float): Unit =
+  override update def writeFloat(f: Float): Unit =
     if java.lang.Float.isFinite(f) then sb.append(numberString(f.toString))
     else
       sb.append('"')
       sb.append(f.toString)
       sb.append('"')
 
-  def writeBigDecimal(b: BigDecimal): Unit =
+  update def writeBigDecimal(b: BigDecimal): Unit =
     sb.append(b.toString)
 
-  def writeString(s: String): Unit = writeJsonString(sb, s)
+  update def writeString(s: String): Unit = writeJsonString(sb, s)
 
-  def writeList(): ListOutput = new JsonListOutput(sb)
+  update def writeList(): ListOutput^{any, this} = new JsonListOutput(sb)
 
-  def writeObject(): ObjectOutput = new JsonObjectOutput(sb)
+  update def writeObject(): ObjectOutput^{any, this} = new JsonObjectOutput(sb)
 
 final class JsonListOutput(sb: StringBuilder) extends ListOutput:
   private var first = true
-  private val elem = new JsonOutput(sb)
+  private val elem: JsonOutput^ = new JsonOutput(sb)
 
-  def writeElement(): Output =
+  update def writeElement(): Output^{any, this} =
     sb.append(if first then '[' else ',')
     first = false
     elem
 
-  def finish(): Unit =
+  update def finish(): Unit =
     if first then sb.append('[')
     sb.append(']')
 
 final class JsonObjectOutput(sb: StringBuilder) extends ObjectOutput:
   private var first = true
-  private val field = new JsonOutput(sb)
+  private val field: JsonOutput^ = new JsonOutput(sb)
 
-  def writeField(key: String): Output =
+  update def writeField(key: String): Output^{any, this} =
     sb.append(if first then '{' else ',')
     first = false
     writeJsonString(sb, key)
     sb.append(':')
     field
 
-  def finish(): Unit =
+  update def finish(): Unit =
     if first then sb.append('{')
     sb.append('}')

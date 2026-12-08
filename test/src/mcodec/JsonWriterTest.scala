@@ -5,7 +5,7 @@ import language.experimental.separationChecking
 
 class JsonWriterTest extends munit.FunSuite:
 
-  private def emit(f: JsonOutput => Unit): String =
+  private def emit(f: JsonOutput^ => Unit): String =
     val sb = new StringBuilder
     f(new JsonOutput(sb))
     sb.toString

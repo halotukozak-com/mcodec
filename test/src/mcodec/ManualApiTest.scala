@@ -2,8 +2,7 @@ package halotukozak.mcodec
 
 import language.experimental.captureChecking
 
-// separation checking is off here: compiler separation failures
-// https://github.com/halotukozak-com/mcodec/issues/182
+import language.experimental.separationChecking
 
 class ManualApiTest extends munit.FunSuite, JsonConv:
 
@@ -28,9 +27,7 @@ class ManualApiTest extends munit.FunSuite, JsonConv:
   case class Pair(a: Int, b: Int)
 
   private def emitJson[T](c: MCodec[T], v: T): String =
-    val (out, harvest) = JsonBackend.output()
-    c.write(out, v)
-    harvest()
+    JsonBackend.encode(c.write(_, v))
 
   test("createSimple round-trips with bare-number wire"):
     given MCodec[Wrap] = MCodec.createSimple[Wrap](in => Wrap(in.readInt()), (out, w) => out.writeInt(w.n))

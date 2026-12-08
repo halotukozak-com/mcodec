@@ -84,7 +84,7 @@ final class ProductCodec[T](
 
   def sizeOf(value: T): Int = writtenFieldCount(value, false)
 
-  private[mcodec] def writeFieldsOnly(out: ObjectOutput, value: T, forced: Boolean): Unit =
+  private[mcodec] def writeFieldsOnly(out: ObjectOutput^, value: T, forced: Boolean): Unit =
     val p = value.asInstanceOf[Product]
     var i = 0
     while i < labels.length do
@@ -97,12 +97,12 @@ final class ProductCodec[T](
       genCodecs(g).write(out.writeField(genLabels(g)), genGetters(g)(value))
       g += 1
 
-  def writeObject(out: ObjectOutput, value: T): Unit =
+  def writeObject(out: ObjectOutput^, value: T): Unit =
     val forced = out.hasMarker(Marker.IgnoreTransientDefaults)
     if out.wantsDeclaredSize then out.declareSize(writtenFieldCount(value, forced))
     writeFieldsOnly(out, value, forced)
 
-  def readObject(in: ObjectInput): T = try
+  def readObject(in: ObjectInput^): T = try
     val n = labels.length
     // `Absent` sentinel marks a still-unfilled slot, so an explicitly-read `null`
     // (a `T | Null` field) is distinguishable from a missing field without a second array.
@@ -146,11 +146,11 @@ final class NestedSumCodec[T](
     throw ReadFailure(s"$typeName: duplicate case discriminator names: ${caseNames.mkString(", ")}")
   private lazy val codecs = caseCodecs
   def sizeOf(value: T): Int = 1
-  def writeObject(out: ObjectOutput, value: T): Unit =
+  def writeObject(out: ObjectOutput^, value: T): Unit =
     val idx = ordinalOf(value)
     if out.wantsDeclaredSize then out.declareSize(1)
     codecs(idx).write(out.writeField(caseNames(idx)), value)
-  def readObject(in: ObjectInput): T = try
+  def readObject(in: ObjectInput^): T = try
     if !in.hasNext then
       if defaultCaseIdx >= 0 then defaultRead()
       else throw new MissingCase(s"$typeName: expected single-field case wrapper, got empty object")
@@ -217,7 +217,7 @@ final class FlatSumCodec[T](
 
   def sizeOf(value: T): Int = 1 + bodySize(value, false)
 
-  def writeObject(out: ObjectOutput, value: T): Unit =
+  def writeObject(out: ObjectOutput^, value: T): Unit =
     val idx = ordinalOf(value)
     val _ = guardChecked
     val forced = out.hasMarker(Marker.IgnoreTransientDefaults)
@@ -228,7 +228,7 @@ final class FlatSumCodec[T](
       case _: SingletonCodec[Any @unchecked] => ()
       case other => other.asInstanceOf[ObjectCodec[Any]].writeObject(out, value)
 
-  def readObject(in: ObjectInput): T = try
+  def readObject(in: ObjectInput^): T = try
     val _ = guardChecked
     val buf = Vector.newBuilder[(String, CapturedValue)]
     var caseName: String | Null = null
@@ -259,9 +259,9 @@ final class EnumStringCodec[T](
   private lazy val values: Array[Any] = caseCodecs.map:
     case s: SingletonCodec[?] => s.value
     case _ => throw ReadFailure(s"$typeName: @stringEnum requires every case to be a singleton")
-  def writeSimple(out: SimpleOutput, value: T): Unit =
+  def writeSimple(out: SimpleOutput^, value: T): Unit =
     out.writeString(caseNames(ordinalOf(value)))
-  def readSimple(in: SimpleInput): T =
+  def readSimple(in: SimpleInput^): T =
     val s = in.readString()
     val idx = caseNames.indexOf(s)
     if idx < 0 then throw ReadFailure(s"$typeName: unknown case $s")
@@ -270,9 +270,9 @@ final class EnumStringCodec[T](
 final class SingletonCodec[T](val value: T) extends ObjectCodec[T], SizedCodec[T]:
   private[mcodec] def bodyFieldNames: Array[String] = Array.empty
   def sizeOf(value: T): Int = 0
-  def writeObject(out: ObjectOutput, v: T): Unit = ()
-  def readObject(in: ObjectInput): T = value
+  def writeObject(out: ObjectOutput^, v: T): Unit = ()
+  def readObject(in: ObjectInput^): T = value
 
 final class TransparentCodec[T, E](wrap: E => T, unwrap: T => E, inner: MCodec[E]) extends MCodec[T]:
-  def read(in: Input): T = wrap(inner.read(in))
-  def write(out: Output, v: T): Unit = inner.write(out, unwrap(v))
+  def read(in: Input^): T = wrap(inner.read(in))
+  def write(out: Output^, v: T): Unit = inner.write(out, unwrap(v))

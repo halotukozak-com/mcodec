@@ -10,43 +10,39 @@ import MValue.*
 class IoContractTest extends munit.FunSuite:
 
   given intCodec: MCodec[Int] = new SimpleCodec[Int]:
-    def readSimple(in: SimpleInput): Int = in.readInt()
-    def writeSimple(out: SimpleOutput, v: Int): Unit = out.writeInt(v)
+    def readSimple(in: SimpleInput^): Int = in.readInt()
+    def writeSimple(out: SimpleOutput^, v: Int): Unit = out.writeInt(v)
 
   given stringCodec: MCodec[String] = new SimpleCodec[String]:
-    def readSimple(in: SimpleInput): String = in.readString()
-    def writeSimple(out: SimpleOutput, v: String): Unit = out.writeString(v)
+    def readSimple(in: SimpleInput^): String = in.readString()
+    def writeSimple(out: SimpleOutput^, v: String): Unit = out.writeString(v)
 
   final case class Pair(a: Int, b: String)
   given pairCodec: MCodec[Pair] = new ObjectCodec[Pair]:
-    def writeObject(o: ObjectOutput, v: Pair): Unit =
+    def writeObject(o: ObjectOutput^, v: Pair): Unit =
       intCodec.write(o.writeField("a"), v.a)
       stringCodec.write(o.writeField("b"), v.b)
-    def readObject(i: ObjectInput): Pair =
+    def readObject(i: ObjectInput^): Pair =
       Pair(intCodec.read(i.getNextNamedField("a")), stringCodec.read(i.getNextNamedField("b")))
 
   private def harvest[T: MCodec as codec](v: T): MValue =
-    val (out, get) = InMemoryBackend.output()
-    codec.write(out, v)
-    get()
+    InMemoryBackend.encode(codec.write(_, v))
 
   // CORE-01: Output writes null / simple / list / object
 
   test("CORE-01: writeNull produces MNull"):
-    val (out, get) = InMemoryBackend.output()
-    out.writeNull()
-    assertEquals(get(), MNull)
+    assertEquals(InMemoryBackend.encode(_.writeNull()), MNull)
 
   test("CORE-01: writeSimple int produces MInt"):
     assertEquals(harvest(42), MInt(42))
 
   test("CORE-01: writeList via writeElement produces MList"):
-    val (out, get) = InMemoryBackend.output()
-    val lo = out.writeList()
-    intCodec.write(lo.writeElement(), 1)
-    intCodec.write(lo.writeElement(), 2)
-    lo.finish()
-    assertEquals(get(), MList(Vector(MInt(1), MInt(2))))
+    val encoded = InMemoryBackend.encode: out =>
+      val lo = out.writeList()
+      intCodec.write(lo.writeElement(), 1)
+      intCodec.write(lo.writeElement(), 2)
+      lo.finish()
+    assertEquals(encoded, MList(Vector(MInt(1), MInt(2))))
 
   test("CORE-01: writeObject via writeField+finish produces ordered MObj"):
     assertEquals(harvest(Pair(7, "x")), MObj(Vector("a" -> MInt(7), "b" -> MString("x"))))
@@ -111,9 +107,9 @@ class IoContractTest extends munit.FunSuite:
 
   test("ERR-01: a failing write throws WriteFailure"):
     val boom = new SimpleCodec[Int]:
-      def readSimple(in: SimpleInput): Int = in.readInt()
-      def writeSimple(out: SimpleOutput, v: Int): Unit = throw WriteFailure("boom")
-    intercept[WriteFailure](boom.write(InMemoryBackend.output()._1, 1))
+      def readSimple(in: SimpleInput^): Int = in.readInt()
+      def writeSimple(out: SimpleOutput^, v: Int): Unit = throw WriteFailure("boom")
+    intercept[WriteFailure](InMemoryBackend.encode(boom.write(_, 1)))
 
   test("ERR-01: reading a wire null for a non-null codec throws ReadFailure"):
     intercept[ReadFailure](intCodec.read(InMemoryBackend.input(MNull)))
@@ -130,9 +126,8 @@ class IoContractTest extends munit.FunSuite:
   // Pitfall C: null-vs-absent are distinct paths
 
   test("Pitfall C: writeNull round-trips as null detection"):
-    val (out, get) = InMemoryBackend.output()
-    out.writeNull()
-    assert(InMemoryBackend.input(get()).readNull())
+    val encoded = InMemoryBackend.encode(_.writeNull())
+    assert(InMemoryBackend.input(encoded).readNull())
 
   test("Pitfall C: omitted field is observably absent, distinct from null"):
     val onlyA = MObj(Vector("a" -> MInt(1)))

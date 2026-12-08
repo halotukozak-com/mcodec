@@ -1,14 +1,12 @@
 package halotukozak.mcodec
 
 import language.experimental.captureChecking
-
-// separation checking is off here: `Array` capture sets, mutable fields
-// https://github.com/halotukozak-com/mcodec/issues/180
-// https://github.com/halotukozak-com/mcodec/issues/179
+import language.experimental.separationChecking
+import caps.any
 
 import java.io.ByteArrayOutputStream
 
-private def writeMajor(out: ByteArrayOutputStream, major: Int, arg: Long): Unit =
+private def writeMajor(out: ByteArrayOutputStream^, major: Int, arg: Long): Unit =
   val head = major << 5
   if java.lang.Long.compareUnsigned(arg, 24L) < 0 then out.write(head | arg.toInt)
   else if java.lang.Long.compareUnsigned(arg, 0xffL) <= 0 then
@@ -77,36 +75,36 @@ private def fromHalf(h: Int): Float =
     else sign | ((exp - 15 + 127) << 23) | (mant << 13)
   java.lang.Float.intBitsToFloat(bits)
 
-final class CborOutput(out: ByteArrayOutputStream) extends OutputAndSimpleOutput:
+final class CborOutput(out: ByteArrayOutputStream^) extends OutputAndSimpleOutput:
 
-  def writeNull(): Unit = out.write(0xf6)
+  update def writeNull(): Unit = out.write(0xf6)
 
-  def writeBoolean(b: Boolean): Unit = out.write(if b then 0xf5 else 0xf4)
+  update def writeBoolean(b: Boolean): Unit = out.write(if b then 0xf5 else 0xf4)
 
-  def writeLong(l: Long): Unit =
+  update def writeLong(l: Long): Unit =
     if l >= 0 then writeMajor(out, 0, l)
     else writeMajor(out, 1, -(l + 1))
 
-  def writeInt(i: Int): Unit = writeLong(i.toLong)
+  update def writeInt(i: Int): Unit = writeLong(i.toLong)
 
-  def writeString(s: String): Unit =
+  update def writeString(s: String): Unit =
     val bytes = s.getBytes("UTF-8").nn
     writeMajor(out, 3, bytes.length.toLong)
     out.write(bytes)
 
-  override def writeBinary(bytes: Array[Byte]): Unit =
+  override update def writeBinary(bytes: Array[Byte]^{}): Unit =
     writeMajor(out, 2, bytes.length.toLong)
     out.write(bytes)
 
-  def writeDouble(d: Double): Unit =
+  update def writeDouble(d: Double): Unit =
     if d.isNaN then
       out.write(0xf9); out.write(0x7e); out.write(0x00)
     else if java.lang.Double.doubleToRawLongBits(d) == 0L then writeMajor(out, 0, 0L) // +0.0 -> 00
     else encodeFloatShortest(d)
 
-  override def writeFloat(f: Float): Unit = writeDouble(f.toDouble)
+  override update def writeFloat(f: Float): Unit = writeDouble(f.toDouble)
 
-  private def encodeFloatShortest(d: Double): Unit =
+  private update def encodeFloatShortest(d: Double): Unit =
     if d.isNaN then
       out.write(0xf9); out.write(0x7e); out.write(0x00)
     else
@@ -134,7 +132,7 @@ final class CborOutput(out: ByteArrayOutputStream) extends OutputAndSimpleOutput
           out.write(((lb >>> s) & 0xff).toInt)
           s -= 8
 
-  def writeBigInt(b: BigInt): Unit =
+  update def writeBigInt(b: BigInt): Unit =
     if b.isValidLong then writeLong(b.toLong)
     else
       val (tag, n) = if b.signum >= 0 then (0xc2, b) else (0xc3, (-b) - 1)
@@ -142,15 +140,15 @@ final class CborOutput(out: ByteArrayOutputStream) extends OutputAndSimpleOutput
       val mag = n.toByteArray
       val trimmed = if mag.length > 1 && mag(0) == 0 then mag.drop(1) else mag
       writeMajor(out, 2, trimmed.length.toLong)
-      out.write(trimmed)
+      out.write(trimmed.asInstanceOf[Array[Byte]^{}])
 
-  def writeBigDecimal(b: BigDecimal): Unit =
+  update def writeBigDecimal(b: BigDecimal): Unit =
     out.write(0xc4) // tag 4
     out.write(0x82) // array of length 2
     writeLong(-b.scale.toLong) // exponent = -scale
     writeBigInt(BigInt(b.bigDecimal.unscaledValue.nn)) // mantissa
 
-  override def writeTimestamp(millis: Long): Unit =
+  override update def writeTimestamp(millis: Long): Unit =
     out.write(0xc1) // tag 1
     if millis % 1000L == 0 then writeLong(millis / 1000L)
     else
@@ -161,41 +159,41 @@ final class CborOutput(out: ByteArrayOutputStream) extends OutputAndSimpleOutput
         out.write(((lb >>> s) & 0xff).toInt)
         s -= 8
 
-  def writeList(): ListOutput = new CborListOutput(out)
+  update def writeList(): ListOutput^{any, this} = new CborListOutput(out)
 
-  def writeObject(): ObjectOutput = new CborObjectOutput(out)
+  update def writeObject(): ObjectOutput^{any, this} = new CborObjectOutput(out)
 
-final class CborListOutput(out: ByteArrayOutputStream) extends ListOutput:
+final class CborListOutput(out: ByteArrayOutputStream^) extends ListOutput:
   private var declared = -1
   private var headerWritten = false
-  override def declareSize(size: Int): Unit = declared = size
+  override update def declareSize(size: Int): Unit = declared = size
   override def wantsDeclaredSize: Boolean = true
-  private def ensureHeader(): Unit =
+  private update def ensureHeader(): Unit =
     if !headerWritten then
       if declared >= 0 then writeMajor(out, 4, declared.toLong)
       else out.write(0x9f)
       headerWritten = true
-  def writeElement(): Output =
+  update def writeElement(): Output^{any, this} =
     ensureHeader()
     new CborOutput(out)
-  def finish(): Unit =
+  update def finish(): Unit =
     ensureHeader()
     if declared < 0 then out.write(0xff)
 
-final class CborObjectOutput(out: ByteArrayOutputStream) extends ObjectOutput:
+final class CborObjectOutput(out: ByteArrayOutputStream^) extends ObjectOutput:
   private var declared = -1
   private var headerWritten = false
-  override def declareSize(size: Int): Unit = declared = size
+  override update def declareSize(size: Int): Unit = declared = size
   override def wantsDeclaredSize: Boolean = true
-  private def ensureHeader(): Unit =
+  private update def ensureHeader(): Unit =
     if !headerWritten then
       if declared >= 0 then writeMajor(out, 5, declared.toLong)
       else out.write(0xbf)
       headerWritten = true
-  def writeField(key: String): Output =
+  update def writeField(key: String): Output^{any, this} =
     ensureHeader()
     new CborOutput(out).writeString(key)
     new CborOutput(out)
-  def finish(): Unit =
+  update def finish(): Unit =
     ensureHeader()
     if declared < 0 then out.write(0xff)

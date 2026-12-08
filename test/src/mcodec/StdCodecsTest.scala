@@ -36,9 +36,7 @@ class StdCodecsTest extends RoundTrip(InMemoryBackend), JsonConv:
   roundTrip[Map[Int, String]]("map-int-string")
 
   private def emit[T: MCodec as c](value: T): MValue =
-    val (out, harvest) = InMemoryBackend.output()
-    c.write(out, value)
-    harvest()
+    InMemoryBackend.encode(c.write(_, value))
 
   test("Left writes single-field object"):
     assertEquals(emit[Either[Int, String]](Left(5)), MObj(Vector("Left" -> MInt(5))))

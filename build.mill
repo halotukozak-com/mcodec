@@ -51,6 +51,8 @@ object `package` extends Module:
         // 0 for locally-scoped case classes under -Xcheck-macros -- a compiler-internal
         // diagnostic bug, not a real code issue.
         "-Wconf:msg=Missing symbol position.*:s",
+        // `-Wunused` takes a `private update def` for a private var that is never assigned
+        "-Wconf:msg=unset private variable&src=.*(Input|Output)\\.scala:s",
       )
       // the compiler debugging flags above are left commented out, to switch back on while chasing a compiler problem
       val ciOnly = Seq(
@@ -213,7 +215,11 @@ object `package` extends Module:
       )
 
       println("==> aggregating + refreshing report")
-      os.call(("python3", "benchmark/scripts/aggregate.py", "--results", results.toString), cwd = root, stdout = os.Inherit)
+      os.call(
+        ("python3", "benchmark/scripts/aggregate.py", "--results", results.toString),
+        cwd = root,
+        stdout = os.Inherit,
+      )
       try os.call(("benchmark/scripts/plot.py", "--results", results.toString), cwd = root, stdout = os.Inherit)
       catch case e: Exception => println(s"(plot skipped — need 'uv' or matplotlib: ${e.getMessage})")
 

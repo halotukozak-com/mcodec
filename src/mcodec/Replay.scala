@@ -1,9 +1,8 @@
 package halotukozak.mcodec
 
 import language.experimental.captureChecking
-
-// separation checking is off here: mutable fields
-// https://github.com/halotukozak-com/mcodec/issues/179
+import language.experimental.separationChecking
+import caps.any
 
 // Backend-agnostic, fully-materialised snapshot of an Input value, used by FlatSumCodec
 // to buffer a flat object's fields and replay them (in any order) into the selected case
@@ -20,7 +19,7 @@ enum CapturedValue:
 
 object CapturedValue:
   // Eagerly consume one value from `in` into an independent snapshot.
-  def capture(in: Input): CapturedValue =
+  def capture(in: Input^): CapturedValue =
     if in.readNull() then CNull
     else
       in match
@@ -28,7 +27,7 @@ object CapturedValue:
         case other => captureGeneric(other)
 
   // JSON path: peek the next significant token to pick the right typed read, then snapshot.
-  private def captureJson(j: JsonInput): CapturedValue =
+  private def captureJson(j: JsonInput^): CapturedValue =
     j.peekToken match
       case JsonToken.Obj =>
         val oi = j.readObject()
@@ -47,7 +46,7 @@ object CapturedValue:
       case JsonToken.Num => CNumber(j.rawNumber())
 
   // Generic fallback: backend-neutral capture using peekKind + the public Input API. Eager (no live cursor).
-  private def captureGeneric(in: Input): CapturedValue =
+  private def captureGeneric(in: Input^): CapturedValue =
     in.peekKind() match
       case InputKind.Null => CNull
       case InputKind.Object =>
@@ -77,41 +76,41 @@ class CapturedInput(value: CapturedValue) extends InputAndSimpleInput:
   private def mismatch(expected: String): Nothing =
     throw ReadFailure(s"expected $expected but got ${value.toString}")
 
-  def readNull(): Boolean = value == CNull
-  def readString(): String = value match
+  update def readNull(): Boolean = value == CNull
+  update def readString(): String = value match
     case CString(s) => s
     case _ => mismatch("string")
-  def readBoolean(): Boolean = value match
+  update def readBoolean(): Boolean = value match
     case CBoolean(b) => b
     case _ => mismatch("boolean")
-  def readInt(): Int = value match
+  update def readInt(): Int = value match
     case CNumber(lex) => Integer.parseInt(lex)
     case _ => mismatch("int")
-  def readLong(): Long = value match
+  update def readLong(): Long = value match
     case CNumber(lex) => java.lang.Long.parseLong(lex)
     case _ => mismatch("long")
-  def readDouble(): Double = value match
+  update def readDouble(): Double = value match
     case CNumber(lex) => lex.toDouble
     case _ => mismatch("double")
-  def readBigInt(): BigInt = value match
+  update def readBigInt(): BigInt = value match
     case CNumber(lex) =>
       if lex.contains('.') || lex.contains('e') || lex.contains('E') then BigDecimal(lex).toBigInt else BigInt(lex)
     case _ => mismatch("bigint")
-  def readBigDecimal(): BigDecimal = value match
+  update def readBigDecimal(): BigDecimal = value match
     case CNumber(lex) => BigDecimal(lex)
     case _ => mismatch("bigdecimal")
-  def readList(): ListInput = value match
+  update def readList(): ListInput^{any, this} = value match
     case CList(items) => new CapturedListInput(items)
     case _ => mismatch("list")
-  def readObject(): ObjectInput = value match
+  update def readObject(): ObjectInput^{any, this} = value match
     case CObject(fields) => new ReplayObjectInput(fields)
     case _ => mismatch("object")
-  def skip(): Unit = ()
+  update def skip(): Unit = ()
 
 final class CapturedListInput(items: Vector[CapturedValue]) extends ListInput:
   private var idx = 0
-  def hasNext: Boolean = idx < items.length
-  def nextElement(): Input =
+  update def hasNext: Boolean = idx < items.length
+  update def nextElement(): Input^{any, this} =
     val v = items(idx)
     idx += 1
     new CapturedInput(v)
@@ -120,12 +119,12 @@ final class CapturedFieldInput(val fieldName: String, value: CapturedValue) exte
 
 final class ReplayObjectInput(fields: Vector[(String, CapturedValue)]) extends ObjectInput:
   private var idx = 0
-  def hasNext: Boolean = idx < fields.length
-  def nextField(): FieldInput =
+  update def hasNext: Boolean = idx < fields.length
+  update def nextField(): FieldInput^{any, this} =
     val (name, v) = fields(idx)
     idx += 1
     new CapturedFieldInput(name, v)
-  def getNextNamedField(name: String): FieldInput =
+  update def getNextNamedField(name: String): FieldInput^{any, this} =
     val found = fields.indexWhere(_._1 == name, idx)
     if found < 0 then
       idx = fields.length
