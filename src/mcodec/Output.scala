@@ -4,14 +4,14 @@ import language.experimental.captureChecking
 import language.experimental.separationChecking
 import caps.any
 
-trait Output extends caps.Stateful:
+trait Output extends caps.Stateful, caps.ExclusiveCapability:
   update def writeNull(): Unit
   update def writeSimple(): SimpleOutput^{any, this}
   update def writeList(): ListOutput^{any, this}
   update def writeObject(): ObjectOutput^{any, this}
   def hasMarker(marker: Marker): Boolean = false
 
-trait SimpleOutput extends caps.Stateful:
+trait SimpleOutput extends caps.Stateful, caps.ExclusiveCapability:
   update def writeString(str: String): Unit
   update def writeBoolean(b: Boolean): Unit
   update def writeInt(i: Int): Unit

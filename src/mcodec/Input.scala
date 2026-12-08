@@ -7,7 +7,7 @@ import caps.any
 enum InputKind:
   case Null, String, Boolean, Number, List, Object
 
-trait Input extends caps.Stateful:
+trait Input extends caps.Stateful, caps.ExclusiveCapability:
   /** Returns true (and consumes the value) if it is null, otherwise returns false and leaves the cursor. */
   update def readNull(): Boolean
   update def readSimple(): SimpleInput^{any, this}
@@ -22,7 +22,7 @@ trait Input extends caps.Stateful:
    */
   update def peekKind(): InputKind = throw ReadFailure("peekKind not supported by this backend")
 
-trait SimpleInput extends caps.Stateful:
+trait SimpleInput extends caps.Stateful, caps.ExclusiveCapability:
   update def readString(): String
   update def readBoolean(): Boolean
   update def readInt(): Int
