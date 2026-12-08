@@ -7,7 +7,8 @@ import language.experimental.captureChecking
 
 object BsonBackend extends Backend:
   type Repr = Array[Byte]
-  def output(): (Output, () => Repr) =
+  def encode(write: Output^ => Unit): Repr =
     val buf = new BsonBuffer
-    (new BsonRootOutput(buf), () => buf.toByteArray.nn)
-  def input(repr: Repr): Input = new BsonRootInput(new BsonReader(repr))
+    write(new BsonRootOutput(buf))
+    buf.toByteArray.nn
+  def input(repr: Repr): Input^ = new BsonRootInput(new BsonReader(repr))

@@ -1,12 +1,10 @@
 package halotukozak.mcodec
 
 import language.experimental.captureChecking
-
-// separation checking is off here: `ObjectId` wraps an `Array[Byte]`, and the capability of its `bytes` cannot flow
-// into a pure `ObjectId` (see CAPTURE_CHECKING.md)
+import language.experimental.separationChecking
 
 /** A 12-byte MongoDB ObjectId. BSON-native (type 0x07); falls back to a 24-char hex string elsewhere. */
-final class ObjectId private (val bytes: Array[Byte]) extends AnyVal:
+final class ObjectId private (val bytes: Array[Byte]^{}) extends AnyVal:
   def toHexString: String =
     val sb = new StringBuilder
     bytes.foreach(b => sb.append("%02x".format(b & 0xff)))
@@ -18,9 +16,9 @@ final class ObjectId private (val bytes: Array[Byte]) extends AnyVal:
   override def toString: String = s"ObjectId($toHexString)"
 
 object ObjectId:
-  def apply(bytes: Array[Byte]): ObjectId =
+  def apply(consume bytes: Array[Byte]): ObjectId =
     require(bytes.length == 12, s"ObjectId must be exactly 12 bytes, got ${bytes.length}")
-    new ObjectId(bytes)
+    new ObjectId(bytes.asInstanceOf[Array[Byte]^{}])
 
   def fromHex(hex: String): ObjectId =
     if hex.length != 24 then throw ReadFailure(s"ObjectId hex string must be 24 chars, got ${hex.length}")
@@ -31,7 +29,7 @@ object ObjectId:
         try Integer.parseInt(hex.substring(i * 2, i * 2 + 2), 16).toByte
         catch case e: NumberFormatException => throw ReadFailure(s"invalid ObjectId hex string: $hex", e)
       i += 1
-    new ObjectId(bytes)
+    new ObjectId(bytes.asInstanceOf[Array[Byte]^{}])
 
 /** A BSON regular expression (type 0x0B): a pattern plus MongoDB-style single-char options. */
 final case class BsonRegex(pattern: String, options: String)

@@ -82,9 +82,9 @@ trait JavaCodecs:
       def result(): ju.TreeSet[A] = c
 
   given jCollectionCodec: [A: MCodec, C <: ju.Collection[A]] => (fac: JFactory[A, C]) => ListCodec[C]:
-    def writeList(out: ListOutput, value: C): Unit =
+    def writeList(out: ListOutput^, value: C): Unit =
       value.asScala.foreach(MCodec.write(out.writeElement(), _))
-    def readList(in: ListInput): C =
+    def readList(in: ListInput^): C =
       val b = fac.newBuilder
       var idx = 0
       while in.hasNext do
@@ -118,9 +118,9 @@ trait JavaCodecs:
       def result(): ju.TreeMap[K, V] = m
 
   given jMapCodec: [K: MKeyCodec as kc, V: MCodec, M <: ju.Map[K, V]] => (fac: JMapFactory[K, V, M]) => ObjectCodec[M]:
-    def writeObject(out: ObjectOutput, m: M): Unit =
+    def writeObject(out: ObjectOutput^, m: M): Unit =
       m.asScala.foreach((k, v) => MCodec.write(out.writeField(kc.writeKey(k)), v))
-    def readObject(in: ObjectInput): M =
+    def readObject(in: ObjectInput^): M =
       val b = fac.newBuilder
       while in.hasNext do
         val f = in.nextField()

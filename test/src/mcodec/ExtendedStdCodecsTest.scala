@@ -14,9 +14,7 @@ import java.util as ju
 class ExtendedStdCodecsTest extends RoundTrip(InMemoryBackend), JsonConv, UnionSafeCompare:
 
   private def emit[T: MCodec as c](value: T): MValue =
-    val (out, harvest) = InMemoryBackend.output()
-    c.write(out, value)
-    harvest()
+    InMemoryBackend.encode(c.write(_, value))
 
   // exact-equality round-trip needs finite Floats (mirror StdCodecsTest Double filter)
   given Arbitrary[Float] = Arbitrary(Arbitrary.arbitrary[Float].suchThat(f => java.lang.Float.isFinite(f)))

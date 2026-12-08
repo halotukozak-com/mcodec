@@ -16,9 +16,7 @@ trait BsonConv:
 
   extension (x: Any)
     def toBsonHex[T >: x.type: MCodec as codec]: String =
-      val (out, harvest) = BsonBackend.output()
-      codec.write(out, x)
-      hex(harvest())
+      hex(BsonBackend.encode(codec.write(_, x)))
 
   // Decode from a literal hex string (root-level document only, per the BSON contract).
   def fromBsonHex[T: MCodec as codec](h: String): T =

@@ -5,7 +5,7 @@ import language.experimental.separationChecking
 
 class JsonReaderTest extends munit.FunSuite:
 
-  private def read[T](json: String)(f: JsonInput => T): T =
+  private def read[T](json: String)(f: JsonInput^ => T): T =
     f(new JsonInput(new JsonReader(json)))
 
   test("int and long parse") {
@@ -69,7 +69,7 @@ class JsonReaderTest extends munit.FunSuite:
     assert(li.hasNext)
     li.nextElement().skip()
     assert(li.hasNext)
-    assertEquals(li.nextElement().asInstanceOf[JsonInput].readInt(), 2)
+    assertEquals(li.nextElement().asInstanceOf[JsonInput^].readInt(), 2)
   }
 
   test("skip nested object keeps cursor synced") {
@@ -78,7 +78,7 @@ class JsonReaderTest extends munit.FunSuite:
     assert(li.hasNext)
     li.nextElement().skip()
     assert(li.hasNext)
-    assertEquals(li.nextElement().asInstanceOf[JsonInput].readInt(), 7)
+    assertEquals(li.nextElement().asInstanceOf[JsonInput^].readInt(), 7)
   }
 
   test("skip nested array keeps cursor synced") {
@@ -87,13 +87,13 @@ class JsonReaderTest extends munit.FunSuite:
     assert(li.hasNext)
     li.nextElement().skip()
     assert(li.hasNext)
-    assertEquals(li.nextElement().asInstanceOf[JsonInput].readInt(), 4)
+    assertEquals(li.nextElement().asInstanceOf[JsonInput^].readInt(), 4)
   }
 
   test("list iteration over [1,2,3]") {
     val li = new JsonInput(new JsonReader("[1,2,3]")).readList()
     val b = List.newBuilder[Int]
-    while li.hasNext do b += li.nextElement().asInstanceOf[JsonInput].readInt()
+    while li.hasNext do b += li.nextElement().asInstanceOf[JsonInput^].readInt()
     assertEquals(b.result(), List(1, 2, 3))
   }
 
@@ -107,7 +107,7 @@ class JsonReaderTest extends munit.FunSuite:
     val b = List.newBuilder[(String, Int)]
     while oi.hasNext do
       val f = oi.nextField()
-      b += f.fieldName -> f.asInstanceOf[JsonInput].readInt()
+      b += f.fieldName -> f.asInstanceOf[JsonInput^].readInt()
     assertEquals(b.result(), List("a" -> 1, "b" -> 2))
   }
 
@@ -123,7 +123,7 @@ class JsonReaderTest extends munit.FunSuite:
     assertEquals(f.fieldName, "k")
     val li = f.readList()
     val b = List.newBuilder[Int]
-    while li.hasNext do b += li.nextElement().asInstanceOf[JsonInput].readInt()
+    while li.hasNext do b += li.nextElement().asInstanceOf[JsonInput^].readInt()
     assertEquals(b.result(), List(1, 2))
     assertEquals(oi.hasNext, false)
   }
@@ -136,10 +136,10 @@ class JsonReaderTest extends munit.FunSuite:
     assert(oi.hasNext)
     val f = oi.nextField()
     assertEquals(f.fieldName, "a")
-    assertEquals(f.asInstanceOf[JsonInput].readInt(), 1)
+    assertEquals(f.asInstanceOf[JsonInput^].readInt(), 1)
     oi.skipRemaining()
     assert(li.hasNext)
-    assertEquals(li.nextElement().asInstanceOf[JsonInput].readInt(), 9)
+    assertEquals(li.nextElement().asInstanceOf[JsonInput^].readInt(), 9)
   }
 
   test("getNextNamedField ordered scan") {
@@ -147,5 +147,5 @@ class JsonReaderTest extends munit.FunSuite:
     assert(oi.hasNext)
     val f = oi.getNextNamedField("a")
     assertEquals(f.fieldName, "a")
-    assertEquals(f.asInstanceOf[JsonInput].readInt(), 1)
+    assertEquals(f.asInstanceOf[JsonInput^].readInt(), 1)
   }

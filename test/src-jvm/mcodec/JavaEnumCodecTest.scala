@@ -12,9 +12,7 @@ import java.util as ju
 class JavaEnumCodecTest extends RoundTrip(InMemoryBackend), JsonConv:
 
   private def emit[T: MCodec as c](value: T): MValue =
-    val (out, harvest) = InMemoryBackend.output()
-    c.write(out, value)
-    harvest()
+    InMemoryBackend.encode(c.write(_, value))
 
   test("Java enum (TimeUnit) round-trips as its name"):
     assertEquals(

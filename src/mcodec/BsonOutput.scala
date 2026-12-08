@@ -1,9 +1,9 @@
 package halotukozak.mcodec
 
 import language.experimental.captureChecking
+import language.experimental.separationChecking
+import caps.any
 
-// separation checking is off here: `Array` values do not conform where the code expects a plain `Array`
-// (`Array[T]^{any.rd}` is not `Array[T]`) (see CAPTURE_CHECKING.md)
 
 import java.io.ByteArrayOutputStream
 
@@ -13,10 +13,12 @@ import java.io.ByteArrayOutputStream
 private[mcodec] final class BsonBuffer extends ByteArrayOutputStream:
   def position: Int = count
   def patchInt32LE(at: Int, value: Int): Unit =
-    buf(at) = (value & 0xff).toByte
-    buf(at + 1) = ((value >>> 8) & 0xff).toByte
-    buf(at + 2) = ((value >>> 16) & 0xff).toByte
-    buf(at + 3) = ((value >>> 24) & 0xff).toByte
+    // the JDK field is untracked, so write access has to be asserted
+    val bytes = buf.asInstanceOf[Array[Byte]^]
+    bytes(at) = (value & 0xff).toByte
+    bytes(at + 1) = ((value >>> 8) & 0xff).toByte
+    bytes(at + 2) = ((value >>> 16) & 0xff).toByte
+    bytes(at + 3) = ((value >>> 24) & 0xff).toByte
 
 private def writeInt32LE(buf: BsonBuffer, i: Int): Unit =
   buf.write(i & 0xff)
@@ -48,22 +50,22 @@ private def writeBsonString(buf: BsonBuffer, s: String): Unit =
   buf.write(0)
 
 /** Opportunistic capability for BSON-native scalar types with no cross-format equivalent. */
-trait BsonExtOutput:
-  def writeObjectId(bytes: Array[Byte]): Unit
-  def writeRegexValue(pattern: String, options: String): Unit
-  def writeJsCode(code: String): Unit
-  def writeMinKey(): Unit
-  def writeMaxKey(): Unit
+trait BsonExtOutput extends Output:
+  update def writeObjectId(bytes: Array[Byte]^{}): Unit
+  update def writeRegexValue(pattern: String, options: String): Unit
+  update def writeJsCode(code: String): Unit
+  update def writeMinKey(): Unit
+  update def writeMaxKey(): Unit
 
 /**
  * The true top level of a BSON stream. Per the BSON spec every encoded value is a document
  * (there is no bare top-level scalar/array), so only `writeObject()` is legal here.
  */
 final class BsonRootOutput(buf: BsonBuffer) extends Output:
-  def writeNull(): Unit = throw WriteFailure("BSON requires a document at the top level, got null")
-  def writeSimple(): SimpleOutput = throw WriteFailure("BSON requires a document at the top level, got a scalar value")
-  def writeList(): ListOutput = throw WriteFailure("BSON requires a document at the top level, got a list/array")
-  def writeObject(): ObjectOutput = new BsonObjectOutput(buf)
+  update def writeNull(): Unit = throw WriteFailure("BSON requires a document at the top level, got null")
+  update def writeSimple(): SimpleOutput^{any, this} = throw WriteFailure("BSON requires a document at the top level, got a scalar value")
+  update def writeList(): ListOutput^{any, this} = throw WriteFailure("BSON requires a document at the top level, got a list/array")
+  update def writeObject(): ObjectOutput^{any, this} = new BsonObjectOutput(buf)
 
 // Shared document-body framing (int32 length placeholder, elements, trailing NUL, then patch
 // the length once known) used identically by top-level and nested documents, and by arrays
@@ -79,17 +81,17 @@ private def closeDocument(buf: BsonBuffer, start: Int): Unit =
 
 final class BsonObjectOutput(buf: BsonBuffer) extends ObjectOutput:
   private val start = openDocument(buf)
-  def writeField(key: String): Output = new BsonValueOutput(buf, key)
-  def finish(): Unit = closeDocument(buf, start)
+  update def writeField(key: String): Output^{any, this} = new BsonValueOutput(buf, key)
+  update def finish(): Unit = closeDocument(buf, start)
 
 final class BsonListOutput(buf: BsonBuffer) extends ListOutput:
   private val start = openDocument(buf)
   private var idx = 0
-  def writeElement(): Output =
+  update def writeElement(): Output^{any, this} =
     val key = idx.toString
     idx += 1
     new BsonValueOutput(buf, key)
-  def finish(): Unit = closeDocument(buf, start)
+  update def finish(): Unit = closeDocument(buf, start)
 
 /**
  * A field/element value position. Unlike CBOR, a BSON element is `<type-tag><cstring name><payload>`
@@ -97,68 +99,68 @@ final class BsonListOutput(buf: BsonBuffer) extends ListOutput:
  * methods below. So the tag + name are emitted lazily, on first write.
  */
 final class BsonValueOutput(buf: BsonBuffer, name: String) extends OutputAndSimpleOutput, BsonExtOutput:
-  private def tag(t: Int): Unit =
+  private update def tag(t: Int): Unit =
     buf.write(t)
     writeCString(buf, name)
 
-  def writeNull(): Unit = tag(0x0a)
+  update def writeNull(): Unit = tag(0x0a)
 
-  def writeList(): ListOutput =
+  update def writeList(): ListOutput^{any, this} =
     tag(0x04)
     new BsonListOutput(buf)
 
-  def writeObject(): ObjectOutput =
+  update def writeObject(): ObjectOutput^{any, this} =
     tag(0x03)
     new BsonObjectOutput(buf)
 
-  def writeString(s: String): Unit =
+  update def writeString(s: String): Unit =
     tag(0x02)
     writeBsonString(buf, s)
 
-  def writeBoolean(b: Boolean): Unit =
+  update def writeBoolean(b: Boolean): Unit =
     tag(0x08)
     buf.write(if b then 1 else 0)
 
-  def writeInt(i: Int): Unit =
+  update def writeInt(i: Int): Unit =
     tag(0x10)
     writeInt32LE(buf, i)
 
-  def writeLong(l: Long): Unit =
+  update def writeLong(l: Long): Unit =
     tag(0x12)
     writeInt64LE(buf, l)
 
-  def writeDouble(d: Double): Unit =
+  update def writeDouble(d: Double): Unit =
     tag(0x01)
     writeDoubleLE(buf, d)
 
   // BSON has no arbitrary-precision numeric type (only int32/int64/double/Decimal128); both
   // fall back to a BSON string (type 0x02), lossless for any magnitude/scale.
-  def writeBigInt(b: BigInt): Unit = writeString(b.toString)
-  def writeBigDecimal(b: BigDecimal): Unit = writeString(b.toString)
+  update def writeBigInt(b: BigInt): Unit = writeString(b.toString)
+  update def writeBigDecimal(b: BigDecimal): Unit = writeString(b.toString)
 
-  override def writeBinary(bytes: Array[Byte]): Unit =
+  override update def writeBinary(bytes: Array[Byte]^{}): Unit =
     tag(0x05)
     writeInt32LE(buf, bytes.length)
     buf.write(0x00) // generic binary subtype
     buf.write(bytes)
 
   // BSON UTC datetime (0x09): int64 milliseconds since the epoch — matches our epoch-millis contract exactly.
-  override def writeTimestamp(millis: Long): Unit =
+  override update def writeTimestamp(millis: Long): Unit =
     tag(0x09)
     writeInt64LE(buf, millis)
 
-  def writeObjectId(bytes: Array[Byte]): Unit =
+  update def writeObjectId(bytes: Array[Byte]^{}): Unit =
     tag(0x07)
     buf.write(bytes)
 
-  def writeRegexValue(pattern: String, options: String): Unit =
+  update def writeRegexValue(pattern: String, options: String): Unit =
     tag(0x0b)
     writeCString(buf, pattern)
     writeCString(buf, options)
 
-  def writeJsCode(code: String): Unit =
+  update def writeJsCode(code: String): Unit =
     tag(0x0d)
     writeBsonString(buf, code)
 
-  def writeMinKey(): Unit = tag(0xff)
-  def writeMaxKey(): Unit = tag(0x7f)
+  update def writeMinKey(): Unit = tag(0xff)
+  update def writeMaxKey(): Unit = tag(0x7f)

@@ -16,9 +16,7 @@ import java.util as ju
 class JavaHashSetIntTest extends RoundTrip(InMemoryBackend), JsonConv:
 
   private def emit[T: MCodec as c](value: T): MValue =
-    val (out, harvest) = InMemoryBackend.output()
-    c.write(out, value)
-    harvest()
+    InMemoryBackend.encode(c.write(_, value))
 
   test("java.util.HashSet round-trips"):
     val hs = ju.HashSet[Int]()

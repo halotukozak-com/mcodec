@@ -14,6 +14,5 @@ abstract class RoundTrip(backend: => Backend) extends ScalaCheckSuite:
   def roundTrip[T: {Arbitrary, MCodec as codec}](name: String): Unit = property(s"round-trip: $name"):
     forAll: (x: T) =>
       val b = backend
-      val (out, harvest) = b.output()
-      codec.write(out, x)
-      codec.read(b.input(harvest())) == x
+      val encoded = b.encode(codec.write(_, x))
+      codec.read(b.input(encoded)) == x

@@ -10,7 +10,7 @@ object MarkerFixtures:
 class MarkerTest extends munit.FunSuite:
   import MarkerFixtures.*
 
-  private def freshOut: Output = new InMemoryOutput(_ => ())
+  private def freshOut: Output^ = new InMemoryOutput(_ => ())
 
   test("plain output reports no markers"):
     assert(!freshOut.hasMarker(MarkerA))

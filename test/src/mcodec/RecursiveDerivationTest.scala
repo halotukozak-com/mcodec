@@ -23,9 +23,8 @@ class RecursiveDerivationTest extends munit.FunSuite:
   case class Chain(value: Int, next: Option[Chain]) derives MCodec
 
   private def rt[T: MCodec as codec](x: T): T =
-    val (out, harvest) = JsonBackend.output()
-    codec.write(out, x)
-    codec.read(JsonBackend.input(harvest()))
+    val encoded = JsonBackend.encode(codec.write(_, x))
+    codec.read(JsonBackend.input(encoded))
 
   test("recursive Tree round-trips without StackOverflow"):
     val t = Tree(1, List(Tree(2, Nil), Tree(3, List(Tree(4, Nil)))))
