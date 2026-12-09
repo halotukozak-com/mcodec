@@ -119,19 +119,7 @@ Json.write(TD(9, "a")) // {"x":9,"keep":"a"}
 ```
 
 The check is structural `==` against the declared default, so a collection or `Option` default has to compare equal
-(`Nil == Nil`, `None == None`). To write every `@transientDefault` field back in, for a debug dump say, wrap the codec:
-
-```scala
-import halotukozak.mcodec.*
-import halotukozak.mcodec.annotation.transientDefault
-
-case class TD(@transientDefault x: Int = 7, keep: String) derives MCodec
-
-val forced = MCodec.forceTransientDefaults(MCodec[TD])
-Json.write(TD(7, "a"))(using forced) // {"x":7,"keep":"a"}
-```
-
-`forceTransientDefaults` recurses into nested products.
+(`Nil == Nil`, `None == None`).
 
 ## `@outOfOrder` — accept a field in any wire position
 

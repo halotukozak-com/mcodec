@@ -24,15 +24,9 @@ class TransientDefaultTest extends munit.FunSuite, JsonConv:
   test("field differing from default is WRITTEN"):
     assertEquals(TD(9, "a").toJson[TD], """{"x":9,"keep":"a"}""")
 
-  test("forceTransientDefaults marker forces the defaulted field in"):
-    val forced = MCodec.forceTransientDefaults(MCodec[TD])
-    assertEquals(Json.write(TD(7, "a"))(using forced), """{"x":7,"keep":"a"}""")
-
-  test("forceTransientDefaults recurses into nested products"):
+  test("nested products omit their own transient defaults"):
     // default write omits both leaf.n (==0) and label (=="d")
     assertEquals(Nest(Leaf(0), "d").toJson[Nest], """{"leaf":{}}""")
-    val forced = MCodec.forceTransientDefaults(MCodec[Nest])
-    assertEquals(Json.write(Nest(Leaf(0), "d"))(using forced), """{"leaf":{"n":0},"label":"d"}""")
 
   test("collection field equal to default (structural ==) is OMITTED"):
     assertEquals(TDList(Nil).toJson[TDList], "{}")
