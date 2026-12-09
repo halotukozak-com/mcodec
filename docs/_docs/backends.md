@@ -39,6 +39,10 @@ val s: String = Json.write(Point(1, 2)) // {"x":1,"y":2}
 val p: Point = Json.read[Point](s)
 ```
 
+`Json.writePretty(value, indent = 2)` indents the output with `indent` spaces per level. `Json.readFrom(reader)` and
+`Json.writeTo(value, writer)` take a `java.io.Reader` and `java.io.Writer`; both buffer the whole text, so they are
+conveniences, not incremental streaming.
+
 `Json.write` builds the `String` through a `JsonOutput`. `Json.read` parses it with a `JsonReader` behind a
 `JsonInput` and checks that nothing is left over.
 
