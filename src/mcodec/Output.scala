@@ -31,7 +31,6 @@ trait SimpleOutput extends caps.Stateful, caps.ExclusiveCapability:
   update def writeTimestamp(millis: Long): Unit = writeLong(millis)
 
   update def writeBinary(bytes: Array[Byte]^{}): Unit =
-    // PLATFORM-SEAM: java.util.Base64 (JVM-only; replace behind a platform seam in cross-build Phase F)
     writeString(java.util.Base64.getEncoder.nn.encodeToString(bytes).nn)
 
 trait SequentialOutput extends caps.Stateful, caps.ExclusiveCapability:
