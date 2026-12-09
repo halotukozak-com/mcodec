@@ -23,7 +23,8 @@ an abstract streaming `Input`/`Output`, so the same `MCodec[T]` works across any
 - **Explicit nulls** — compiled with `-Yexplicit-nulls`; nullability is expressed in the types
 
 Built-in codecs cover the primitives, `BigInt`/`BigDecimal`, `UUID`, `Option`, `Either`, tuples, and the common
-collections (`List`, `Vector`, `Seq`, `Set`, `Map`).
+collections (`List`, `Vector`, `Seq`, `Set`, `Map`). On the JVM there are also codecs for `java.time` (`Instant`,
+`LocalDate`, `LocalDateTime`, `ZonedDateTime`, `Duration`, …) as ISO-8601 strings, and for Java enums.
 
 ## Installation
 
