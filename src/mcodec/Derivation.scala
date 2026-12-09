@@ -9,6 +9,7 @@ import halotukozak.mcodec.annotation.{outOfOrder, transientDefault}
 import halotukozak.commons.*
 import scala.annotation.publicInBinary
 import scala.quoted.*
+import Derivation.frozen
 
 /** The type of a branch whose type constructor is forgotten: only `isFailed` and `empty` are used, on erased values. */
 private[mcodec] type AnyBranch = SingletonBranch[[X] =>> Any]
@@ -26,35 +27,31 @@ trait Derivation:
       m.elems.hasAnnotationsByType[(optionalParam, transientDefault, outOfOrder)]
     ProductCodec[T](
       compiletime.constValue[m.Label],
-      Derivation.frozen(compiletime.constValueTuple[m.ElemLabels].toArrayOf[String]),
-      Derivation.frozen(compiletime.summonAll[Tuple.Map[m.ElemTypes, MCodec]].toArrayOf[MCodec[Any]](using containsOnly.refl)),
-      Derivation.frozen(
-        m.elems
-          .mapAs[MadeFieldElem][[e] =>> Any | NotExists]([e <: MadeFieldElem] => elem => elem.default)
-          .toArrayOf[Any | NotExists],
-      ),
-      Derivation.frozen(optionalFlags.toArrayOf[Boolean](using containsOnly.refl)),
-      Derivation.frozen(emptyBranches[m.ElemTypes].toArray),
-      Derivation.frozen(transientDefaultFlags.toArrayOf[Boolean](using containsOnly.refl)),
-      Derivation.frozen(outOfOrderFlags.toArrayOf[Boolean](using containsOnly.refl)),
+      compiletime.constValueTuple[m.ElemLabels].toArrayOf[String].frozen,
+      compiletime.summonAll[Tuple.Map[m.ElemTypes, MCodec]].toArrayOf[MCodec[Any]](using containsOnly.refl).frozen,
+      m.elems
+        .mapAs[MadeFieldElem][[e] =>> Any | NotExists]([e <: MadeFieldElem] => elem => elem.default)
+        .toArrayOf[Any | NotExists]
+        .frozen,
+      optionalFlags.toArrayOf[Boolean](using containsOnly.refl).frozen,
+      emptyBranches[m.ElemTypes].toArray.frozen,
+      transientDefaultFlags.toArrayOf[Boolean](using containsOnly.refl).frozen,
+      outOfOrderFlags.toArrayOf[Boolean](using containsOnly.refl).frozen,
       m.fromUnsafeArray,
-      Derivation.frozen(
-        compiletime
-          .constValueTuple[Tuple.Map[m.GeneratedElems, MadeElem.ExtractLabel]]
-          .toArrayOf[String],
-      ),
-      Derivation.frozen(
-        m.generatedElems
-          .mapAs[GeneratedMadeElem][[e] =>> T -> Any]([e <: GeneratedMadeElem] =>
-            elem => outer => elem.apply(outer.asInstanceOf[elem.OuterType]),
-          )
-          .toArrayOf[T -> Any],
-      ),
-      Derivation.frozen(
-        compiletime
-          .summonAll[Tuple.Map[Tuple.Map[m.GeneratedElems, MadeElem.ExtractOf], MCodec]]
-          .toArrayOf[MCodec[Any]](using containsOnly.refl),
-      ),
+      compiletime
+        .constValueTuple[Tuple.Map[m.GeneratedElems, MadeElem.ExtractLabel]]
+        .toArrayOf[String]
+        .frozen,
+      m.generatedElems
+        .mapAs[GeneratedMadeElem][[e] =>> T -> Any]([e <: GeneratedMadeElem] =>
+          elem => outer => elem.apply(outer.asInstanceOf[elem.OuterType]),
+        )
+        .toArrayOf[T -> Any]
+        .frozen,
+      compiletime
+        .summonAll[Tuple.Map[Tuple.Map[m.GeneratedElems, MadeElem.ExtractOf], MCodec]]
+        .toArrayOf[MCodec[Any]](using containsOnly.refl)
+        .frozen,
     )
 
   /** The `SingletonBranch` of each field type that has one, or `null`. It is used only for `@optionalParam` fields. */
@@ -74,8 +71,8 @@ trait Derivation:
     inline if m.hasAnnotation[halotukozak.mcodec.annotation.stringEnum] then
       EnumStringCodec[T](
         compiletime.constValue[m.Label],
-        Derivation.frozen(compiletime.constValueTuple[m.ElemLabels].toArrayOf[String]),
-        Derivation.frozen(summonOrDeriveCases[m.ElemTypes].toArray),
+        compiletime.constValueTuple[m.ElemLabels].toArrayOf[String].frozen,
+        summonOrDeriveCases[m.ElemTypes].toArray.frozen,
         m.ordinal,
       )
     else inline if m.hasAnnotation[halotukozak.mcodec.annotation.flatten] then
@@ -84,8 +81,8 @@ trait Derivation:
         case _ => "_case"
       FlatSumCodec[T](
         compiletime.constValue[m.Label],
-        Derivation.frozen(compiletime.constValueTuple[m.ElemLabels].toArrayOf[String]),
-        Derivation.frozen(summonOrDeriveCases[m.ElemTypes].toArray),
+        compiletime.constValueTuple[m.ElemLabels].toArrayOf[String].frozen,
+        summonOrDeriveCases[m.ElemTypes].toArray.frozen,
         m.ordinal,
         caseKey,
         defaultCaseIdx(m.elems.hasAnnotations[halotukozak.mcodec.annotation.defaultCase]),
@@ -93,18 +90,18 @@ trait Derivation:
     else
       NestedSumCodec[T](
         compiletime.constValue[m.Label],
-        Derivation.frozen(compiletime.constValueTuple[m.ElemLabels].toArrayOf[String]),
-        Derivation.frozen(summonOrDeriveCases[m.ElemTypes].toArray),
+        compiletime.constValueTuple[m.ElemLabels].toArrayOf[String].frozen,
+        summonOrDeriveCases[m.ElemTypes].toArray.frozen,
         m.ordinal,
         defaultCaseIdx(m.elems.hasAnnotations[halotukozak.mcodec.annotation.defaultCase]),
       )
 
   inline def forSealedEnum[T: Made.Of as m]: MCodec[T] = inline m match
     case sm: Made.SumOf[T] =>
-      val caseNames: Array[String]^{} = Derivation.frozen(compiletime.constValueTuple[sm.ElemLabels].toArrayOf[String])
-      val values = Derivation.frozen(summonOrDeriveCases[sm.ElemTypes].toArray.map:
+      val caseNames: Array[String]^{} = compiletime.constValueTuple[sm.ElemLabels].toArrayOf[String].frozen
+      val values = (summonOrDeriveCases[sm.ElemTypes].toArray.map:
         case s: SingletonCodec[?] => s.value
-        case _ => throw ReadFailure(s"forSealedEnum requires every case to be a singleton"))
+        case _ => throw ReadFailure(s"forSealedEnum requires every case to be a singleton")).frozen
       val ordinal = sm.ordinal
       fromKeyCodec[T](
         using MKeyCodec.create(
@@ -158,7 +155,7 @@ object Derivation:
    * `caps.freeze` for the code `deriveSum` inlines into user files: those files do not switch on the experimental
    * capture-checking language feature, so they cannot call `caps.freeze` themselves.
    */
-  @publicInBinary private[mcodec] def frozen[A](consume array: Array[A]^): Array[A]^{} = caps.freeze(array)
+  extension [A](consume array: Array[A]^) @publicInBinary private[mcodec] def frozen: Array[A]^{} = caps.freeze(array)
 
   def emptyBranchOfImpl[H: Type](using Quotes): Expr[AnyBranch | Null] =
     import quotes.reflect.*
