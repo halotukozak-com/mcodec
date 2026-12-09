@@ -14,3 +14,23 @@ object Json:
     val sb = new StringBuilder(512)
     codec.write(new JsonOutput(sb), value)
     sb.toString
+
+  /** Like [[write]], but with `indent` spaces per nesting level and a newline between elements. */
+  def writePretty[T: MCodec as codec](value: T, indent: Int = 2): String =
+    require(indent > 0, "indent must be positive")
+    val sb = new StringBuilder(512)
+    codec.write(new JsonOutput(sb, indent, 0), value)
+    sb.toString
+
+  /** Reads all of `reader` and parses it. The whole input is buffered; this is not incremental. */
+  def readFrom[T: MCodec](reader: java.io.Reader): T =
+    val sb = new StringBuilder
+    var c = reader.read()
+    while c >= 0 do
+      sb.append(c.toChar)
+      c = reader.read()
+    read[T](sb.toString)
+
+  /** Writes the compact JSON for `value` to `writer`. The text is built in memory first. */
+  def writeTo[T: MCodec](value: T, writer: java.io.Writer): Unit =
+    writer.write(write(value))
