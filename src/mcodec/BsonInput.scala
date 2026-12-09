@@ -126,7 +126,7 @@ final class BsonObjectInput(reader: BsonReader^) extends ObjectInput:
 // A BSON array is byte-identical to a document (decimal-string keys "0","1",...); reuse the
 // object reader wholesale and simply discard the (index) names.
 final class BsonListInput(reader: BsonReader^) extends ListInput:
-  private val objIn: BsonObjectInput^ = new BsonObjectInput(reader)
+  private val objIn = new BsonObjectInput(reader)
   update def hasNext: Boolean = objIn.hasNext
   update def nextElement(): Input^{any, this} = objIn.nextField()
 

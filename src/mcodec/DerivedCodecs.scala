@@ -49,7 +49,7 @@ final class ProductCodec[T](
   outOfOrderFlags: Array[Boolean],
   fromArray: Array[Any] => T,
   genLabels: Array[String],
-  genGetters: Array[T => Any],
+  genGetters: Array[T -> Any],
   genCodecsByName: => Array[MCodec[Any]],
 ) extends ObjectCodec[T],
     SizedCodec[T]:
