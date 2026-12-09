@@ -5,7 +5,7 @@ import language.experimental.separationChecking
 
 import java.io.ByteArrayOutputStream
 
-object Cbor:
+object Cbor extends Format[Array[Byte]^{}]:
   def read[T: MCodec as codec](bytes: Array[Byte]^{}): T =
     val reader = new CborReader(bytes)
     val value = codec.read(new CborInput(reader))

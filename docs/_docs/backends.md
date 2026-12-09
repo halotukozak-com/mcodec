@@ -50,6 +50,9 @@ val bytes: Array[Byte] = Cbor.write(Point(1, 2))
 val p: Point = Cbor.read[Point](bytes)
 ```
 
+`Json`, `Cbor` and `Bson` all extend `Format[Repr]`, which is just `read[T: MCodec](repr: Repr): T` and
+`write[T: MCodec](value: T): Repr`, so code that is generic over the wire format can take a `Format[?]`.
+
 BSON has no bare top-level scalar or array, so `Bson.write` needs a `T` that encodes as an object and throws a
 `WriteFailure` otherwise. Both `read` methods check that nothing is left over.
 
