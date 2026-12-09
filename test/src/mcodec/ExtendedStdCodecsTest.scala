@@ -1,10 +1,7 @@
 package halotukozak.mcodec
 
 import language.experimental.captureChecking
-
-// separation checking is off here: `Array` capture sets, compiler separation failures
-// https://github.com/halotukozak-com/mcodec/issues/180
-// https://github.com/halotukozak-com/mcodec/issues/182
+import language.experimental.separationChecking
 
 import halotukozak.mcodec.MValue.*
 import org.scalacheck.Arbitrary
@@ -54,8 +51,8 @@ class ExtendedStdCodecsTest extends RoundTrip(InMemoryBackend), JsonConv, UnionS
 
   // ===== Array[Byte] / binary (base64 in JSON) =====
   test("Array[Byte] round-trips by element equality"):
-    for b <- Seq(Array.empty[Byte], Array[Byte](1, 2, 3), Array[Byte](0, -1, 127, -128)) do
-      val read = MCodec[Array[Byte]].read(InMemoryBackend.input(emit(b)))
+    for b <- Seq(Array.empty[Byte], Array[Byte](1, 2, 3), Array[Byte](0, -1, 127, -128)).map(a => caps.freeze(a)) do
+      val read = MCodec[Array[Byte]^{}].read(InMemoryBackend.input(emit(b)))
       assert(read.sameElements(b))
 
   test("Array[Byte] JSON wire shape is a quoted base64 string"):

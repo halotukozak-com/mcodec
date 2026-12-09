@@ -1,10 +1,7 @@
 package halotukozak.mcodec
 
 import language.experimental.captureChecking
-
-// separation checking is off here: `Array` capture sets, compiler separation failures
-// https://github.com/halotukozak-com/mcodec/issues/180
-// https://github.com/halotukozak-com/mcodec/issues/182
+import language.experimental.separationChecking
 
 import MValue.*
 
@@ -108,13 +105,13 @@ class IoContractExtTest extends munit.FunSuite:
     assertEquals(jsonHarvest(_.writeTimestamp(1750000000000L)), "1750000000000")
 
   // ===== Binary =====
-  private lazy val binCases: Seq[Array[Byte]] =
+  private lazy val binCases: Seq[Array[Byte]^{}] =
     Seq(
       Array.empty[Byte],
       Array[Byte](1, 2, 3),
       Array[Byte](0, -1, 127, -128),
       Array.tabulate(10000)(i => (i % 256 - 128).toByte),
-    )
+    ).map(a => caps.freeze(a))
 
   test("Binary round-trips via InMemory (sameElements)"):
     for b <- binCases do assert(imRead(imHarvest(_.writeBinary(b)))(_.readBinary()).sameElements(b))
@@ -123,12 +120,14 @@ class IoContractExtTest extends munit.FunSuite:
     for b <- binCases do assert(jsonRead(jsonHarvest(_.writeBinary(b)))(_.readBinary()).sameElements(b))
 
   test("Binary InMemory wire-shape is an MString (base64 default routes through writeString)"):
-    imHarvest(_.writeBinary(Array[Byte](1, 2, 3))) match
+    val bytes123: Array[Byte]^{} = caps.freeze(Array[Byte](1, 2, 3))
+    imHarvest(_.writeBinary(bytes123)) match
       case MString(_) => ()
       case other => fail(s"expected MString base64, got ${other.toString}")
 
   test("Binary JSON wire-shape is a quoted base64 string"):
-    val s = jsonHarvest(_.writeBinary(Array[Byte](0, 1, 2)))
+    val bytes012: Array[Byte]^{} = caps.freeze(Array[Byte](0, 1, 2))
+    val s = jsonHarvest(_.writeBinary(bytes012))
     assert(s.startsWith("\"") && s.endsWith("\""), s"expected quoted base64, got $s")
     val decoded = java.util.Base64.getDecoder.nn.decode(s.substring(1, s.length - 1)).nn
     assert(decoded.sameElements(Array[Byte](0, 1, 2)))

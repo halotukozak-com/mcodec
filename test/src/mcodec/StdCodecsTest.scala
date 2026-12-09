@@ -1,10 +1,7 @@
 package halotukozak.mcodec
 
 import language.experimental.captureChecking
-
-// separation checking is off here: `Array` capture sets, compiler separation failures
-// https://github.com/halotukozak-com/mcodec/issues/180
-// https://github.com/halotukozak-com/mcodec/issues/182
+import language.experimental.separationChecking
 
 import halotukozak.mcodec.MKeyCodec.given
 import halotukozak.mcodec.MValue.*
@@ -57,8 +54,8 @@ class StdCodecsTest extends RoundTrip(InMemoryBackend), JsonConv:
     assertEquals(emit[(Int, String)]((1, "a")), MList(Vector(MInt(1), MString("a"))))
 
   test("Array round-trips by element equality"):
-    val arr = Array(1, 2, 3)
-    val read = MCodec[Array[Int]].read(InMemoryBackend.input(emit(arr)))
+    val arr: Array[Int]^{} = caps.freeze(Array(1, 2, 3))
+    val read = MCodec[Array[Int]^{}].read(InMemoryBackend.input(emit(arr)))
     assert(read.sameElements(arr))
 
   test("Map[String, Int] writes as object (object branch)"):

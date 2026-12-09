@@ -7,6 +7,7 @@ import halotukozak.made.*
 import halotukozak.made.annotation.optionalParam
 import halotukozak.mcodec.annotation.{outOfOrder, transientDefault}
 import halotukozak.commons.*
+import scala.annotation.publicInBinary
 import scala.quoted.*
 
 /** The type of a branch whose type constructor is forgotten: only `isFailed` and `empty` are used, on erased values. */
@@ -149,7 +150,7 @@ object Derivation:
    * `caps.freeze` for the code `deriveSum` inlines into user files: those files do not switch on the experimental
    * capture-checking language feature, so they cannot call `caps.freeze` themselves.
    */
-  def frozen[A](consume array: Array[A]^): Array[A]^{} = caps.freeze(array)
+  @publicInBinary private[mcodec] def frozen[A](consume array: Array[A]^): Array[A]^{} = caps.freeze(array)
 
   def emptyBranchOfImpl[H: Type](using Quotes): Expr[AnyBranch | Null] =
     import quotes.reflect.*
