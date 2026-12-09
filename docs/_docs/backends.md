@@ -19,16 +19,15 @@ An `MCodec[T]` never names a format. It reads from an abstract
   `writeBoolean` / `writeBigInt` / `writeBigDecimal` (`writeByte`, `writeChar`, `writeBinary`, … sit on top of those)
 - `writeList(): ListOutput` and `writeObject(): ObjectOutput`, sequential writers you feed elements or named fields
 
-`Input` mirrors it: `readNull()`, `readSimple()`, `readList()`, `readObject()`, `skip()`, and on backends that can
-peek, `peekKind()` — used by `@flatten` and `@outOfOrder`.
+`Input` mirrors it: `readNull()`, `readSimple()`, `readList()`, `readObject()`, `skip()`, and `peekKind()`, which
+probes the next value's kind without consuming it and is used by `@flatten` and `@outOfOrder`.
 
 A product codec calls `output.writeObject()`, writes each field by name, and closes it. A collection codec calls
 `writeList()`. Reading walks `ObjectInput` / `ListInput` with `hasNext`, `nextField()`, and `nextElement()`.
 
 ## The JSON backend
 
-`Json` is the only wired-up entry point. `Json.write[T](value)` and `Json.read[T](string)` each need a
-`given MCodec[T]`:
+`Json.write[T](value)` and `Json.read[T](string)` each need a `given MCodec[T]`:
 
 ```scala
 import halotukozak.mcodec.*
@@ -39,13 +38,31 @@ val s: String = Json.write(Point(1, 2)) // {"x":1,"y":2}
 val p: Point = Json.read[Point](s)
 ```
 
+`Json.writePretty(value, indent = 2)` indents the output with `indent` spaces per level. `Json.readFrom(reader)` and
+`Json.writeTo(value, writer)` take a `java.io.Reader` and `java.io.Writer`; both buffer the whole text, so they are
+conveniences, not incremental streaming.
+
 `Json.write` builds the `String` through a `JsonOutput`. `Json.read` parses it with a `JsonReader` behind a
 `JsonInput` and checks that nothing is left over.
 
 ## BSON and CBOR
 
-`Input` / `Output` implementations for BSON and CBOR sit in the source tree and run in the test suite. There is no
-public `Bson` / `Cbor` `read`/`write` object yet, so they are not part of the supported API.
+`Bson` and `Cbor` work the same way, over `Array[Byte]`:
+
+```scala
+import halotukozak.mcodec.*
+
+case class Point(x: Int, y: Int) derives MCodec
+
+val bytes: Array[Byte] = Cbor.write(Point(1, 2))
+val p: Point = Cbor.read[Point](bytes)
+```
+
+`Json`, `Cbor` and `Bson` all extend `Format[Repr]`, which is just `read[T: MCodec](repr: Repr): T` and
+`write[T: MCodec](value: T): Repr`, so code that is generic over the wire format can take a `Format[?]`.
+
+BSON has no bare top-level scalar or array, so `Bson.write` needs a `T` that encodes as an object and throws a
+`WriteFailure` otherwise. Both `read` methods check that nothing is left over.
 
 ## Writing your own backend
 

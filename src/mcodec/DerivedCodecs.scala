@@ -64,32 +64,31 @@ final class ProductCodec[T](
 
   // Single source of truth for both counting and writing. Structural `==` is the
   // transient-default contract; Array-typed defaults compare by reference (rarely omitted).
-  // `forced` (the IgnoreTransientDefaults marker) disables the transient-default omission.
   private def isEmpty(i: Int, value: Any): Boolean = empties(i) match
     case null => false
     case empty => empty.isFailed(value)
 
-  private def isOmitted(i: Int, p: Product, forced: Boolean): Boolean =
+  private def isOmitted(i: Int, p: Product): Boolean =
     isEmpty(i, p.productElement(i)) ||
-      (!forced && transientDefaultFlags(i) && defaults(i) != null && defaults(i) == p.productElement(i))
+      (transientDefaultFlags(i) && defaults(i) != null && defaults(i) == p.productElement(i))
 
-  private[mcodec] def writtenFieldCount(value: T, forced: Boolean): Int =
+  private[mcodec] def writtenFieldCount(value: T): Int =
     val p = value.asInstanceOf[Product]
     var omitted = 0
     var i = 0
     while i < labels.length do
-      if isOmitted(i, p, forced) then omitted += 1
+      if isOmitted(i, p) then omitted += 1
       i += 1
     (labels.length - omitted) + genLabels.length
 
-  def sizeOf(value: T): Int = writtenFieldCount(value, false)
+  def sizeOf(value: T): Int = writtenFieldCount(value)
 
-  private[mcodec] def writeFieldsOnly(out: ObjectOutput^, value: T, forced: Boolean): Unit =
+  private[mcodec] def writeFieldsOnly(out: ObjectOutput^, value: T): Unit =
     val p = value.asInstanceOf[Product]
     var i = 0
     while i < labels.length do
       val v = p.productElement(i)
-      if isOmitted(i, p, forced) then ()
+      if isOmitted(i, p) then ()
       else childCodecs(i).write(out.writeField(labels(i)), v)
       i += 1
     var g = 0
@@ -98,9 +97,8 @@ final class ProductCodec[T](
       g += 1
 
   def writeObject(out: ObjectOutput^, value: T): Unit =
-    val forced = out.hasMarker(Marker.IgnoreTransientDefaults)
-    if out.wantsDeclaredSize then out.declareSize(writtenFieldCount(value, forced))
-    writeFieldsOnly(out, value, forced)
+    if out.wantsDeclaredSize then out.declareSize(writtenFieldCount(value))
+    writeFieldsOnly(out, value)
 
   def readObject(in: ObjectInput^): T = try
     val n = labels.length
@@ -109,13 +107,13 @@ final class ProductCodec[T](
     val values = Array.fill[Any](n)(Absent)
     val deferred = scala.collection.mutable.ArrayBuffer.empty[(Int, CapturedValue)]
     while in.hasNext do
-      val f = in.nextField()
-      val idx = fields.indexOf(f.fieldName)
-      if idx < 0 then f.skip()
-      else if outOfOrderFlags(idx) then deferred += (idx -> CapturedValue.capture(f))
-      else
-        values(idx) = withSegment(PathSegment.Field(f.fieldName)):
-          childCodecs(idx).read(f)
+      in.withField[Unit]: f =>
+        val idx = fields.indexOf(f.fieldName)
+        if idx < 0 then f.skip()
+        else if outOfOrderFlags(idx) then deferred += (idx -> CapturedValue.capture(f))
+        else
+          values(idx) = withSegment(PathSegment.Field(f.fieldName)):
+            childCodecs(idx).read(f)
     deferred.foreach: (idx, cv) =>
       values(idx) = withSegment(PathSegment.Field(labels(idx))):
         childCodecs(idx).read(new CapturedInput(cv))
@@ -205,26 +203,23 @@ final class FlatSumCodec[T](
     case s: SingletonCodec[?] => s.bodyFieldNames
     case _ => caps.freeze(Array.empty[String])
 
-  // `forced` (IgnoreTransientDefaults marker) propagates into the product body so its
-  // `@transientDefault` fields are force-written and the declared size still matches.
-  private def bodySize(value: T, forced: Boolean): Int =
+  private def bodySize(value: T): Int =
     ordinalOf(value) match
       case idx =>
         codecs(idx) match
-          case p: ProductCodec[Any @unchecked] => p.writtenFieldCount(value, forced)
+          case p: ProductCodec[Any @unchecked] => p.writtenFieldCount(value)
           case s: SizedCodec[Any @unchecked] => s.sizeOf(value)
           case _ => 0
 
-  def sizeOf(value: T): Int = 1 + bodySize(value, false)
+  def sizeOf(value: T): Int = 1 + bodySize(value)
 
   def writeObject(out: ObjectOutput^, value: T): Unit =
     val idx = ordinalOf(value)
     val _ = guardChecked
-    val forced = out.hasMarker(Marker.IgnoreTransientDefaults)
-    if out.wantsDeclaredSize then out.declareSize(1 + bodySize(value, forced))
+    if out.wantsDeclaredSize then out.declareSize(1 + bodySize(value))
     out.writeField(caseFieldName).writeSimple().writeString(caseNames(idx))
     codecs(idx) match
-      case p: ProductCodec[Any @unchecked] => p.writeFieldsOnly(out, value, forced)
+      case p: ProductCodec[Any @unchecked] => p.writeFieldsOnly(out, value)
       case _: SingletonCodec[Any @unchecked] => ()
       case other => other.asInstanceOf[ObjectCodec[Any]].writeObject(out, value)
 

@@ -69,17 +69,3 @@ In a file with capture checking turned on, the parameters are `Input^` and `Outp
 For common shapes there are base traits that handle `null` and the shape check for you: `SimpleCodec` (one scalar via
 `in.readInt()` / `out.writeInt(…)`), `ListCodec`, and `ObjectCodec`. They let you drive the streaming API without
 routing through another `MCodec`.
-
-## `forceTransientDefaults`
-
-Wraps a codec so it writes every [`@transientDefault`](annotations.html) field even when it matches the default,
-recursing into nested products. Reads are unaffected.
-
-```scala
-import halotukozak.mcodec.*
-import halotukozak.mcodec.annotation.transientDefault
-
-case class Config(@transientDefault verbose: Boolean = false, name: String) derives MCodec
-
-val verbose = MCodec.forceTransientDefaults(MCodec[Config])
-```

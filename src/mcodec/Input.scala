@@ -15,11 +15,8 @@ trait Input extends caps.Stateful, caps.ExclusiveCapability:
   update def readObject(): ObjectInput^{any, this}
   update def skip(): Unit
 
-  /**
-   * Non-consuming probe of the next value's kind. Default backends that cannot peek throw; backends used for
-   * flat-sum/@outOfOrder capture (JSON, CBOR) override it.
-   */
-  update def peekKind(): InputKind = throw ReadFailure("peekKind not supported by this backend")
+  /** Non-consuming probe of the next value's kind. Used by `@flatten` and `@outOfOrder`. */
+  update def peekKind(): InputKind
 
 trait SimpleInput extends caps.Stateful, caps.ExclusiveCapability:
   update def readString(): String
@@ -72,6 +69,12 @@ trait ObjectInput extends SequentialInput:
    * so holding one across iteration steps is unsupported.
    */
   update def nextField(): FieldInput^{any, this}
+
+  /**
+   * Reads the next field inside `f`. Unlike [[nextField]], the field cannot outlive the call: capture checking rejects
+   * returning it from `f` or storing it in an outer variable, so a stale field is never used by mistake.
+   */
+  update def withField[R](f: FieldInput^ => R): R = f(nextField())
   def peekField(name: String): Option[FieldInput^{any, this}] = None
   update def getNextNamedField(name: String): FieldInput^{any, this}
   update def skipRemaining(): Unit = while hasNext do nextField().skip()

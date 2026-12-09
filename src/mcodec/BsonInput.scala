@@ -87,6 +87,7 @@ final class BsonRootInput(reader: BsonReader^) extends Input:
   update def readList(): ListInput^{any, this} = throw ReadFailure("BSON requires a document at the top level")
   update def readObject(): ObjectInput^{any, this} = new BsonObjectInput(reader)
   update def skip(): Unit = readObject().skipRemaining()
+  update def peekKind(): InputKind = InputKind.Object
 
 final class BsonObjectInput(reader: BsonReader^) extends ObjectInput:
   private var started = false

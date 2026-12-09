@@ -49,7 +49,18 @@ private def writeJsonString(sb: StringBuilder, s: String): Unit =
       i += 1
   sb.append('"')
 
-final class JsonOutput(sb: StringBuilder) extends OutputAndSimpleOutput:
+private def newline(sb: StringBuilder, indent: Int, depth: Int): Unit =
+  if indent > 0 then
+    sb.append('\n')
+    var i = indent * depth
+    while i > 0 do
+      sb.append(' ')
+      i -= 1
+
+/** Writes JSON into `sb`; `indent` spaces per nesting level, or compact output when it is 0. */
+final class JsonOutput(sb: StringBuilder, indent: Int, depth: Int) extends OutputAndSimpleOutput:
+  def this(sb: StringBuilder) = this(sb, 0, 0)
+
   update def writeNull(): Unit =
     sb.append("null")
 
@@ -84,34 +95,43 @@ final class JsonOutput(sb: StringBuilder) extends OutputAndSimpleOutput:
 
   update def writeString(s: String): Unit = writeJsonString(sb, s)
 
-  update def writeList(): ListOutput^{any, this} = new JsonListOutput(sb)
+  update def writeList(): ListOutput^{any, this} = new JsonListOutput(sb, indent, depth)
 
-  update def writeObject(): ObjectOutput^{any, this} = new JsonObjectOutput(sb)
+  update def writeObject(): ObjectOutput^{any, this} = new JsonObjectOutput(sb, indent, depth)
 
-final class JsonListOutput(sb: StringBuilder) extends ListOutput:
+final class JsonListOutput(sb: StringBuilder, indent: Int, depth: Int) extends ListOutput:
+  def this(sb: StringBuilder) = this(sb, 0, 0)
+
   private var first = true
-  private val elem: JsonOutput^ = new JsonOutput(sb)
+  private val elem: JsonOutput^ = new JsonOutput(sb, indent, depth + 1)
 
   update def writeElement(): Output^{any, this} =
     sb.append(if first then '[' else ',')
     first = false
+    newline(sb, indent, depth + 1)
     elem
 
   update def finish(): Unit =
     if first then sb.append('[')
+    else newline(sb, indent, depth)
     sb.append(']')
 
-final class JsonObjectOutput(sb: StringBuilder) extends ObjectOutput:
+final class JsonObjectOutput(sb: StringBuilder, indent: Int, depth: Int) extends ObjectOutput:
+  def this(sb: StringBuilder) = this(sb, 0, 0)
+
   private var first = true
-  private val field: JsonOutput^ = new JsonOutput(sb)
+  private val field: JsonOutput^ = new JsonOutput(sb, indent, depth + 1)
 
   update def writeField(key: String): Output^{any, this} =
     sb.append(if first then '{' else ',')
     first = false
+    newline(sb, indent, depth + 1)
     writeJsonString(sb, key)
     sb.append(':')
+    if indent > 0 then sb.append(' ')
     field
 
   update def finish(): Unit =
     if first then sb.append('{')
+    else newline(sb, indent, depth)
     sb.append('}')

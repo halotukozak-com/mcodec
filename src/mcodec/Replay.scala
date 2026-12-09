@@ -106,6 +106,13 @@ class CapturedInput(value: CapturedValue) extends InputAndSimpleInput:
     case CObject(fields) => new ReplayObjectInput(fields)
     case _ => mismatch("object")
   update def skip(): Unit = ()
+  update def peekKind(): InputKind = value match
+    case CNull => InputKind.Null
+    case CString(_) => InputKind.String
+    case CBoolean(_) => InputKind.Boolean
+    case CNumber(_) => InputKind.Number
+    case CList(_) => InputKind.List
+    case CObject(_) => InputKind.Object
 
 final class CapturedListInput(items: Vector[CapturedValue]) extends ListInput:
   private var idx = 0
