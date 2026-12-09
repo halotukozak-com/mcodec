@@ -137,7 +137,7 @@ final class CborOutput(out: ByteArrayOutputStream^) extends OutputAndSimpleOutpu
     else
       val (tag, n) = if b.signum >= 0 then (0xc2, b) else (0xc3, (-b) - 1)
       out.write(tag)
-      val mag = n.toByteArray
+      val mag: Array[Byte]^{} = caps.freeze(n.toByteArray)
       val trimmed = if mag.length > 1 && mag(0) == 0 then mag.drop(1) else mag
       writeMajor(out, 2, trimmed.length.toLong)
       out.write(trimmed.asInstanceOf[Array[Byte]^{}])
