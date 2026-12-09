@@ -46,6 +46,10 @@ val p: Point = Json.read[Point](s)
 `Bson` and `Cbor` work the same way, over `Array[Byte]`:
 
 ```scala
+import halotukozak.mcodec.*
+
+case class Point(x: Int, y: Int) derives MCodec
+
 val bytes: Array[Byte] = Cbor.write(Point(1, 2))
 val p: Point = Cbor.read[Point](bytes)
 ```
