@@ -81,17 +81,3 @@ given MCodec[Wrap] = MCodec.create[Wrap](
 
 For common shapes there are typed variants: `createSimple` (one scalar via `in.readInt()` / `out.writeInt(…)`),
 `createList`, and `createObject`. They let you drive the streaming API without routing through another `MCodec`.
-
-## `forceTransientDefaults`
-
-Wraps a codec so it writes every [`@transientDefault`](annotations.html) field even when it matches the default,
-recursing into nested products. Reads are unaffected.
-
-```scala
-import halotukozak.mcodec.*
-import halotukozak.mcodec.annotation.transientDefault
-
-case class Config(@transientDefault verbose: Boolean = false, name: String) derives MCodec
-
-val verbose = MCodec.forceTransientDefaults(MCodec[Config])
-```

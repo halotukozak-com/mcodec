@@ -9,7 +9,6 @@ trait Output extends caps.Stateful, caps.ExclusiveCapability:
   update def writeSimple(): SimpleOutput^{any, this}
   update def writeList(): ListOutput^{any, this}
   update def writeObject(): ObjectOutput^{any, this}
-  def hasMarker(marker: Marker): Boolean = false
 
 trait SimpleOutput extends caps.Stateful, caps.ExclusiveCapability:
   update def writeString(str: String): Unit
@@ -37,7 +36,6 @@ trait SequentialOutput extends caps.Stateful, caps.ExclusiveCapability:
   update def finish(): Unit
   update def declareSize(size: Int): Unit = ()
   def knownSize: Int = -1
-  def hasMarker(marker: Marker): Boolean = false
 
   /**
    * Whether [[declareSize]] actually influences the output. Backends that ignore it (JSON) or
