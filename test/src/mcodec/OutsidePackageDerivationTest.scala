@@ -8,7 +8,8 @@ enum Shape derives MCodec:
   case Circle(r: Int)
   case Dot
 
-@halotukozak.mcodec.annotation.stringEnum enum Color derives MCodec:
+@halotukozak.mcodec.annotation.stringEnum
+enum Color derives MCodec:
   case Red, Green
 
 class OutsidePackageDerivationTest extends munit.FunSuite:
