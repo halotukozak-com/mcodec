@@ -80,6 +80,21 @@ class StdCodecsTest extends RoundTrip(InMemoryBackend), JsonConv:
     assertEquals(MKeyCodec[Int].writeKey(7), "7")
     assertEquals(MKeyCodec[Int].readKey("7"), 7)
 
+  test("MKeyCodec round-trips Boolean, Short, Byte, Char and BigInt keys"):
+    assertEquals(MKeyCodec[Boolean].readKey(MKeyCodec[Boolean].writeKey(true)), true)
+    assertEquals(MKeyCodec[Short].readKey(MKeyCodec[Short].writeKey(-7)), (-7).toShort)
+    assertEquals(MKeyCodec[Byte].readKey(MKeyCodec[Byte].writeKey(5)), 5.toByte)
+    assertEquals(MKeyCodec[Char].readKey(MKeyCodec[Char].writeKey('x')), 'x')
+    assertEquals(
+      MKeyCodec[BigInt].readKey(MKeyCodec[BigInt].writeKey(BigInt("123456789012345678901"))),
+      BigInt("123456789012345678901"),
+    )
+
+  test("MKeyCodec rejects malformed keys"):
+    intercept[ReadFailure](MKeyCodec[Boolean].readKey("yes")): Unit
+    intercept[ReadFailure](MKeyCodec[Short].readKey("70000")): Unit
+    intercept[ReadFailure](MKeyCodec[Char].readKey("ab")): Unit
+
   test("MKeyCodec.create builds a working instance"):
     val k = MKeyCodec.create[Long](_.toString, _.toLong)
     assertEquals(k.writeKey(9L), "9")

@@ -14,7 +14,6 @@ trait Input extends caps.Stateful, caps.ExclusiveCapability:
   update def readList(): ListInput^{any, this}
   update def readObject(): ObjectInput^{any, this}
   update def skip(): Unit
-  final update def skipValue(): Unit = skip()
 
   /**
    * Non-consuming probe of the next value's kind. Default backends that cannot peek throw; backends used for
@@ -51,7 +50,7 @@ trait SimpleInput extends caps.Stateful, caps.ExclusiveCapability:
   update def readTimestamp(): Long = readLong()
 
   update def readBinary(): Array[Byte]^{} =
-    // PLATFORM-SEAM: java.util.Base64 (JVM-only; replace behind a platform seam in cross-build Phase F)
+    // A fresh array nobody else holds. `caps.freeze` would say the same, but it fails under scoverage instrumentation.
     java.util.Base64.getDecoder.nn.decode(readString()).nn.asInstanceOf[Array[Byte]^{}]
 
 trait SequentialInput extends caps.Stateful, caps.ExclusiveCapability:
