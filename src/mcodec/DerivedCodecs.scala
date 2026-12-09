@@ -41,7 +41,7 @@ private final class FieldLookup(names: Array[String]):
 final class ProductCodec[T](
   typeName: String,
   labels: Array[String],
-  childCodecsByName: => Array[MCodec[Any]],
+  childCodecsByName: => Array[MCodec[Any]]^{},
   defaults: Array[Any | NotExists],
   optionalFlags: Array[Boolean],
   branches: Array[AnyBranch | Null],
@@ -50,7 +50,7 @@ final class ProductCodec[T](
   fromArray: Array[Any] => T,
   genLabels: Array[String],
   genGetters: Array[T -> Any],
-  genCodecsByName: => Array[MCodec[Any]],
+  genCodecsByName: => Array[MCodec[Any]]^{},
 ) extends ObjectCodec[T],
     SizedCodec[T]:
   private[mcodec] def bodyFieldNames: Array[String] = labels
@@ -135,7 +135,7 @@ final class ProductCodec[T](
 final class NestedSumCodec[T](
   typeName: String,
   caseNames: Array[String],
-  caseCodecs: => Array[MCodec[Any]],
+  caseCodecs: => Array[MCodec[Any]]^{},
   ordinalOf: T => Int,
   defaultCaseIdx: Int,
 ) extends ObjectCodec[T],
@@ -179,7 +179,7 @@ final class NestedSumCodec[T](
 final class FlatSumCodec[T](
   typeName: String,
   caseNames: Array[String],
-  caseCodecs: => Array[MCodec[Any]],
+  caseCodecs: => Array[MCodec[Any]]^{},
   ordinalOf: T => Int,
   caseFieldName: String,
   defaultCaseIdx: Int,
@@ -253,12 +253,12 @@ final class FlatSumCodec[T](
 final class EnumStringCodec[T](
   typeName: String,
   caseNames: Array[String],
-  caseCodecs: => Array[MCodec[Any]],
+  caseCodecs: => Array[MCodec[Any]]^{},
   ordinalOf: T => Int,
 ) extends SimpleCodec[T]:
-  private lazy val values: Array[Any] = caseCodecs.map:
+  private lazy val values: Array[Any]^{} = caps.freeze(caseCodecs.map:
     case s: SingletonCodec[?] => s.value
-    case _ => throw ReadFailure(s"$typeName: @stringEnum requires every case to be a singleton")
+    case _ => throw ReadFailure(s"$typeName: @stringEnum requires every case to be a singleton"))
   def writeSimple(out: SimpleOutput^, value: T): Unit =
     out.writeString(caseNames(ordinalOf(value)))
   def readSimple(in: SimpleInput^): T =

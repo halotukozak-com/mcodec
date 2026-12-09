@@ -65,8 +65,8 @@ trait Derivation:
     inline if m.hasAnnotation[halotukozak.mcodec.annotation.stringEnum] then
       EnumStringCodec[T](
         compiletime.constValue[m.Label],
-        compiletime.constValueTuple[m.ElemLabels].toArrayOf[String],
-        summonOrDeriveCases[m.ElemTypes].toArray,
+        Derivation.frozen(compiletime.constValueTuple[m.ElemLabels].toArrayOf[String]),
+        Derivation.frozen(summonOrDeriveCases[m.ElemTypes].toArray),
         m.ordinal,
       )
     else inline if m.hasAnnotation[halotukozak.mcodec.annotation.flatten] then
@@ -75,8 +75,8 @@ trait Derivation:
         case _ => "_case"
       FlatSumCodec[T](
         compiletime.constValue[m.Label],
-        compiletime.constValueTuple[m.ElemLabels].toArrayOf[String],
-        summonOrDeriveCases[m.ElemTypes].toArray,
+        Derivation.frozen(compiletime.constValueTuple[m.ElemLabels].toArrayOf[String]),
+        Derivation.frozen(summonOrDeriveCases[m.ElemTypes].toArray),
         m.ordinal,
         caseKey,
         defaultCaseIdx(m.elems.hasAnnotations[halotukozak.mcodec.annotation.defaultCase]),
@@ -84,8 +84,8 @@ trait Derivation:
     else
       NestedSumCodec[T](
         compiletime.constValue[m.Label],
-        compiletime.constValueTuple[m.ElemLabels].toArrayOf[String],
-        summonOrDeriveCases[m.ElemTypes].toArray,
+        Derivation.frozen(compiletime.constValueTuple[m.ElemLabels].toArrayOf[String]),
+        Derivation.frozen(summonOrDeriveCases[m.ElemTypes].toArray),
         m.ordinal,
         defaultCaseIdx(m.elems.hasAnnotations[halotukozak.mcodec.annotation.defaultCase]),
       )
@@ -145,6 +145,12 @@ trait Derivation:
   )
 
 object Derivation:
+  /**
+   * `caps.freeze` for the code `deriveSum` inlines into user files: those files do not switch on the experimental
+   * capture-checking language feature, so they cannot call `caps.freeze` themselves.
+   */
+  def frozen[A](consume array: Array[A]^): Array[A]^{} = caps.freeze(array)
+
   def emptyBranchOfImpl[H: Type](using Quotes): Expr[AnyBranch | Null] =
     import quotes.reflect.*
     def erased(branch: Expr[SingletonBranch[?]]): Expr[AnyBranch | Null] = '{ $branch.asInstanceOf[AnyBranch] }
