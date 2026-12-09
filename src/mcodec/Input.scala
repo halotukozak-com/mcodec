@@ -72,6 +72,12 @@ trait ObjectInput extends SequentialInput:
    * so holding one across iteration steps is unsupported.
    */
   update def nextField(): FieldInput^{any, this}
+
+  /**
+   * Reads the next field inside `f`. Unlike [[nextField]], the field cannot outlive the call: capture checking rejects
+   * returning it from `f` or storing it in an outer variable, so a stale field is never used by mistake.
+   */
+  update def withField[R](f: FieldInput^ => R): R = f(nextField())
   def peekField(name: String): Option[FieldInput^{any, this}] = None
   update def getNextNamedField(name: String): FieldInput^{any, this}
   update def skipRemaining(): Unit = while hasNext do nextField().skip()
