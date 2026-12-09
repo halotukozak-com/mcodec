@@ -1,12 +1,12 @@
 package halotukozak.mcodec
 
 import language.experimental.captureChecking
-
-// separation checking is off here: `ObjectId` wraps an `Array`
-// https://github.com/halotukozak-com/mcodec/issues/181
+import language.experimental.separationChecking
 
 import org.scalacheck.{Arbitrary, Gen}
 import halotukozak.mcodec.MKeyCodec.given
+import scala.collection.Factory
+import scala.reflect.ClassTag
 
 // Only object-shaped root types are exercised here: BSON requires a document at the top level
 // (see BsonFormatTest "BS1"), unlike JSON/CBOR which admit any T at the root.
@@ -38,8 +38,11 @@ class BsonRoundTripTest extends RoundTrip(BsonBackend):
     ),
   )
 
+  // todo: it should be possible to be removed after https://github.com/scala/scala3/issues/27772
+  given [T: ClassTag] => Factory[T, Array[T]^{}] = Array.toFactory[T](Array).asInstanceOf[Factory[T, Array[T]^{}]]
+
   given objectIdWrapArb: Arbitrary[BsonWrap[ObjectId]] = Arbitrary(
-    Gen.containerOfN[Array, Byte](12, Arbitrary.arbitrary[Byte]).map(bytes => BsonWrap(ObjectId(bytes))),
+    Gen.containerOfN[[X] =>> Array[X]^{}, Byte](12, Arbitrary.arbitrary[Byte]).map(bytes => BsonWrap(ObjectId(bytes))),
   )
   given regexWrapArb: Arbitrary[BsonWrap[BsonRegex]] = Arbitrary(for
     p <- Gen.alphaNumStr
