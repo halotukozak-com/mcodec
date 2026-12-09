@@ -25,7 +25,6 @@ Every unchecked file has a note at its top that links the issues covering it. Ea
 | Issue | Cause | Files |
 |---|---|---|
 | [#180](https://github.com/halotukozak-com/mcodec/issues/180) | `Array` capture sets | 32 |
-| [#181](https://github.com/halotukozak-com/mcodec/issues/181) | `ObjectId` wraps an `Array` | 1 |
 | [#182](https://github.com/halotukozak-com/mcodec/issues/182) | compiler separation failures | 7 |
 | [#183](https://github.com/halotukozak-com/mcodec/issues/183) | `Tuple.Map` does not reduce | 25 |
 | [#188](https://github.com/halotukozak-com/mcodec/issues/188) | wrappers fail under coverage instrumentation | 1 |
