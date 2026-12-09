@@ -11,7 +11,7 @@ final class Bytes(val bytes: Array[Byte]^{}):
   override def hashCode: Int = java.util.Arrays.hashCode(bytes)
 object Bytes:
   def apply(s: String): Bytes = new Bytes(s.getBytes("UTF-8").nn)
-  given MCodec[Bytes] = MCodec.byteArrayCodec.transform[Bytes](_.bytes, new Bytes(_))
+  given MCodec[Bytes] = MCodec.byteArrayCodec.transformed[Bytes](new Bytes(_))(_.bytes)
 
 trait CborConv:
   private def hex(bytes: Array[Byte]): String =

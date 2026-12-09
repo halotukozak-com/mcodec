@@ -103,15 +103,7 @@ trait Derivation:
         case s: SingletonCodec[?] => s.value
         case _ => throw ReadFailure(s"forSealedEnum requires every case to be a singleton")).frozen
       val ordinal = sm.ordinal
-      fromKeyCodec[T](
-        using MKeyCodec.create(
-          v => caseNames(ordinal(v)),
-          s =>
-            val idx = caseNames.indexOf(s)
-            if idx < 0 then throw ReadFailure(s"unknown case: $s")
-            else values(idx).asInstanceOf[T],
-        ),
-      )
+      fromKeyCodec[T](using new EnumKeyCodec[T](caseNames, values, ordinal))
     case _ => compiletime.error("forSealedEnum requires a sealed trait / enum of singleton cases")
 
   // Compile-time guard (>1 @defaultCase is an error) + index selection.
@@ -149,6 +141,18 @@ trait Derivation:
     m.unwrap,
     compiletime.summonInline[MCodec[m.ElemType]],
   )
+
+/** The key codec behind `forSealedEnum`: a case is written as its label and read back by label. */
+final class EnumKeyCodec[T](
+  caseNames: Array[String]^{},
+  values: Array[Any]^{},
+  ordinal: T -> Int,
+) extends MKeyCodec[T]:
+  def writeKey(key: T): String = caseNames(ordinal(key))
+  def readKey(name: String): T =
+    val idx = caseNames.indexOf(name)
+    if idx < 0 then throw ReadFailure(s"unknown case: $name")
+    else values(idx).asInstanceOf[T]
 
 object Derivation:
   /**

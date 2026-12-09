@@ -11,38 +11,44 @@ import scala.jdk.CollectionConverters.*
 trait JavaCodecs:
   this: MCodec.type =>
 
+  private def boxed[B](r: SimpleInput^ => B, w: (SimpleOutput^, B) => Unit): MCodec[B | Null]^{r, w} =
+    val codec = new SimpleCodec[B]:
+      def readSimple(in: SimpleInput^): B = r(in)
+      def writeSimple(out: SimpleOutput^, v: B): Unit = w(out, v)
+    codec.nullable
+
   given jBooleanCodec: MCodec[jl.Boolean | Null] =
-    createSimple(
+    boxed(
       in => jl.Boolean.valueOf(in.readBoolean()),
       (out, v: jl.Boolean) => out.writeBoolean(v.booleanValue),
-    ).nullable
+    )
   given jCharacterCodec: MCodec[jl.Character | Null] =
-    createSimple(
+    boxed(
       in => jl.Character.valueOf(in.readChar()),
       (out, v: jl.Character) => out.writeChar(v.charValue),
-    ).nullable
+    )
   given jByteCodec: MCodec[jl.Byte | Null] =
-    createSimple(in => jl.Byte.valueOf(in.readByte()), (out, v: jl.Byte) => out.writeByte(v.byteValue)).nullable
+    boxed(in => jl.Byte.valueOf(in.readByte()), (out, v: jl.Byte) => out.writeByte(v.byteValue))
   given jShortCodec: MCodec[jl.Short | Null] =
-    createSimple(in => jl.Short.valueOf(in.readShort()), (out, v: jl.Short) => out.writeShort(v.shortValue)).nullable
+    boxed(in => jl.Short.valueOf(in.readShort()), (out, v: jl.Short) => out.writeShort(v.shortValue))
   given jIntegerCodec: MCodec[jl.Integer | Null] =
-    createSimple(in => jl.Integer.valueOf(in.readInt()), (out, v: jl.Integer) => out.writeInt(v.intValue)).nullable
+    boxed(in => jl.Integer.valueOf(in.readInt()), (out, v: jl.Integer) => out.writeInt(v.intValue))
   given jLongCodec: MCodec[jl.Long | Null] =
-    createSimple(in => jl.Long.valueOf(in.readLong()), (out, v: jl.Long) => out.writeLong(v.longValue)).nullable
+    boxed(in => jl.Long.valueOf(in.readLong()), (out, v: jl.Long) => out.writeLong(v.longValue))
   given jFloatCodec: MCodec[jl.Float | Null] =
-    createSimple(in => jl.Float.valueOf(in.readFloat()), (out, v: jl.Float) => out.writeFloat(v.floatValue)).nullable
+    boxed(in => jl.Float.valueOf(in.readFloat()), (out, v: jl.Float) => out.writeFloat(v.floatValue))
   given jDoubleCodec: MCodec[jl.Double | Null] =
-    createSimple(
+    boxed(
       in => jl.Double.valueOf(in.readDouble()),
       (out, v: jl.Double) => out.writeDouble(v.doubleValue),
-    ).nullable
+    )
   given jBigIntegerCodec: MCodec[jm.BigInteger | Null] =
-    createSimple(in => in.readBigInt().bigInteger, (out, v: jm.BigInteger) => out.writeBigInt(BigInt(v))).nullable
+    boxed(in => in.readBigInt().bigInteger, (out, v: jm.BigInteger) => out.writeBigInt(BigInt(v)))
   given jBigDecimalCodec: MCodec[jm.BigDecimal | Null] =
-    createSimple(
+    boxed(
       in => in.readBigDecimal().bigDecimal,
       (out, v: jm.BigDecimal) => out.writeBigDecimal(BigDecimal(v)),
-    ).nullable
+    )
 
   trait JFactory[A, C]:
     def newBuilder: JBuilder[A, C]

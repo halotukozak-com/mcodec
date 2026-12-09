@@ -8,18 +8,14 @@ class ManualApiTest extends munit.FunSuite, JsonConv:
 
   case class Wrap(n: Int)
 
-  test("MANUAL-01 create builds a working codec that round-trips"):
-    given MCodec[Wrap] =
-      MCodec.create[Wrap](in => Wrap(MCodec.read[Int](in)), (out, w) => MCodec.write(out, w.n))
+  test("MANUAL-01 a hand-written codec round-trips"):
+    given MCodec[Wrap]:
+      def read(in: Input^): Wrap = Wrap(MCodec.read[Int](in))
+      def write(out: Output^, w: Wrap): Unit = MCodec.write(out, w.n)
     assertEquals(Wrap(5).toJson, "5")
     assertEquals(fromJson[Wrap]("5"), Wrap(5))
 
-  test("MANUAL-02 transform round-trips (existing API)"):
-    given MCodec[Wrap] = MCodec[Int].transform[Wrap](_.n, Wrap(_))
-    assertEquals(Wrap(5).toJson, "5")
-    assertEquals(fromJson[Wrap]("5"), Wrap(5))
-
-  test("MANUAL-02 transformed round-trips (read-first, NEW)"):
+  test("MANUAL-02 transformed round-trips"):
     given MCodec[Wrap] = MCodec[Int].transformed[Wrap](Wrap(_))(_.n)
     assertEquals(Wrap(5).toJson, "5")
     assertEquals(fromJson[Wrap]("5"), Wrap(5))
@@ -29,40 +25,40 @@ class ManualApiTest extends munit.FunSuite, JsonConv:
   private def emitJson[T](c: MCodec[T], v: T): String =
     JsonBackend.encode(c.write(_, v))
 
-  test("createSimple round-trips with bare-number wire"):
-    given MCodec[Wrap] = MCodec.createSimple[Wrap](in => Wrap(in.readInt()), (out, w) => out.writeInt(w.n))
+  test("SimpleCodec round-trips with bare-number wire"):
+    given SimpleCodec[Wrap]:
+      def readSimple(in: SimpleInput^): Wrap = Wrap(in.readInt())
+      def writeSimple(out: SimpleOutput^, w: Wrap): Unit = out.writeInt(w.n)
     assertEquals(Wrap(5).toJson, "5")
     assertEquals(fromJson[Wrap]("5"), Wrap(5))
 
-  test("createList round-trips as a positional list"):
-    given MCodec[Pair] = MCodec.createList[Pair](
-      in =>
+  test("ListCodec round-trips as a positional list"):
+    given ListCodec[Pair]:
+      def readList(in: ListInput^): Pair =
         assert(in.hasNext)
         val a = in.nextElement().readSimple().readInt()
         assert(in.hasNext)
         val b = in.nextElement().readSimple().readInt()
         Pair(a, b)
-      ,
-      (out, p) =>
+      def writeList(out: ListOutput^, p: Pair): Unit =
         out.writeElement().writeSimple().writeInt(p.a)
-        out.writeElement().writeSimple().writeInt(p.b),
-    )
+        out.writeElement().writeSimple().writeInt(p.b)
     assertEquals(Pair(1, 2).toJson, "[1,2]")
     assertEquals(fromJson[Pair]("[1,2]"), Pair(1, 2))
 
-  test("createObject round-trips as an object"):
-    given MCodec[Wrap] = MCodec.createObject[Wrap](
-      in =>
+  test("ObjectCodec round-trips as an object"):
+    given ObjectCodec[Wrap]:
+      def readObject(in: ObjectInput^): Wrap =
         assert(in.hasNext)
         Wrap(in.nextField().readSimple().readInt())
-      ,
-      (out, w) => out.writeField("n").writeSimple().writeInt(w.n),
-    )
+      def writeObject(out: ObjectOutput^, w: Wrap): Unit = out.writeField("n").writeSimple().writeInt(w.n)
     assertEquals(Wrap(5).toJson, "{\"n\":5}")
     assertEquals(fromJson[Wrap]("{\"n\":5}"), Wrap(5))
 
-  test("nonNullString uses a quoted-string wire"):
-    given MCodec[Wrap] = MCodec.nonNullString[Wrap](s => Wrap(s.toInt), w => w.n.toString)
+  test("a string-keyed SimpleCodec uses a quoted-string wire"):
+    given SimpleCodec[Wrap]:
+      def readSimple(in: SimpleInput^): Wrap = Wrap(in.readString().toInt)
+      def writeSimple(out: SimpleOutput^, w: Wrap): Unit = out.writeString(w.n.toString)
     assertEquals(Wrap(5).toJson, "\"5\"")
     assertEquals(fromJson[Wrap]("\"5\""), Wrap(5))
 
