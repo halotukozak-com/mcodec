@@ -12,9 +12,6 @@ trait MCodec[T]:
 
   def write(output: Output^, value: T): Unit
 
-  inline final def transform[U](inline onWrite: U => T, inline onRead: T => U): MCodec[U] =
-    MCodec.create(in => onRead(read(in)), (out, u) => write(out, onWrite(u)))
-
   final def transformed[U](onRead: T => U)(onWrite: U => T): MCodec[U]^{this, onRead, onWrite} = new:
     def read(input: Input^): U =
       try onRead(self.read(input))
@@ -38,10 +35,6 @@ object MCodec extends StdCodecs, ManualCodecs, JavaCodecs, Derivation, BsonCodec
 
   def read[T: MCodec as codec](input: Input^): T = codec.read(input)
   def write[T: MCodec as codec](output: Output^, value: T): Unit = codec.write(output, value)
-
-  def create[T](readFun: Input^ => T, writeFun: (Output^, T) => Unit): MCodec[T]^{readFun, writeFun} = new:
-    def read(input: Input^): T = readFun(input)
-    def write(output: Output^, value: T): Unit = writeFun(output, value)
 
   def makeLazy[T](codec: => MCodec[T]^): MCodec[T]^{codec} = new:
     private lazy val c = codec

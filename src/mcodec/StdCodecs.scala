@@ -72,25 +72,21 @@ trait StdCodecs extends LowPriorityStdCodecs:
     def readSimple(in: SimpleInput^): Symbol = Symbol(in.readString())
     def writeSimple(out: SimpleOutput^, v: Symbol): Unit = out.writeString(v.name)
 
-  given unitCodec: MCodec[Unit] = MCodec.create(
-    in => if in.readNull() then () else throw ReadFailure("expected null for Unit"),
-    (out, _) => out.writeNull(),
-  )
+  given unitCodec: MCodec[Unit]:
+    def read(in: Input^): Unit = if in.readNull() then () else throw ReadFailure("expected null for Unit")
+    def write(out: Output^, v: Unit): Unit = out.writeNull()
 
-  given nullCodec: MCodec[Null] = MCodec.create(
-    in => if in.readNull() then null else throw ReadFailure("expected null"),
-    (out, _) => out.writeNull(),
-  )
+  given nullCodec: MCodec[Null]:
+    def read(in: Input^): Null = if in.readNull() then null else throw ReadFailure("expected null")
+    def write(out: Output^, v: Null): Unit = out.writeNull()
 
-  given voidCodec: MCodec[Void | Null] = MCodec.create(
-    in => if in.readNull() then null else throw ReadFailure("expected null for Void"),
-    (out, _) => out.writeNull(),
-  )
+  given voidCodec: MCodec[Void | Null]:
+    def read(in: Input^): Void | Null = if in.readNull() then null else throw ReadFailure("expected null for Void")
+    def write(out: Output^, v: Void | Null): Unit = out.writeNull()
 
-  given nothingCodec: MCodec[Nothing] = MCodec.create(
-    _ => throw ReadFailure("cannot read a Nothing value"),
-    (_, _) => throw WriteFailure("cannot write a Nothing value"),
-  )
+  given nothingCodec: MCodec[Nothing]:
+    def read(in: Input^): Nothing = throw ReadFailure("cannot read a Nothing value")
+    def write(out: Output^, v: Nothing): Unit = throw WriteFailure("cannot write a Nothing value")
 
   given optionCodec: [T: MCodec] => MCodec[Option[T]]:
     def write(out: Output^, value: Option[T]): Unit = value match

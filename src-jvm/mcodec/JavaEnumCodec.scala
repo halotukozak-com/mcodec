@@ -13,7 +13,7 @@ import scala.reflect.{classTag, ClassTag}
 // in implicit scope for anyone in the package or importing halotukozak.mcodec.*.
 
 // The Class[E] cast is the standard reflect idiom for Java enum reflection, not a null cast.
-given jEnumCodec: [E <: jl.Enum[E]: ClassTag] => MCodec[E] = MCodec.nonNullString(
-  name => jl.Enum.valueOf(classTag[E].runtimeClass.asInstanceOf[Class[E]], name),
-  _.name.nn,
-)
+given jEnumCodec: [E <: jl.Enum[E]: ClassTag] => SimpleCodec[E]:
+  def readSimple(in: SimpleInput^): E =
+    jl.Enum.valueOf(classTag[E].runtimeClass.asInstanceOf[Class[E]], in.readString())
+  def writeSimple(out: SimpleOutput^, v: E): Unit = out.writeString(v.name.nn)

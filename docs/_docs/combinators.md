@@ -8,34 +8,20 @@ order: 3
 Some types already map onto a representation with a codec: a newtype over `String`, an `opaque type`, a value that is
 really an `Int`. Build their `MCodec` from that one instead of deriving.
 
-## `transform` — map an existing codec
+## `transformed` — map an existing codec
 
-`transform` turns an `MCodec[T]` into an `MCodec[U]` given both directions of the conversion. It is `inline`, so
-nothing extra survives to runtime:
+`transformed` turns an `MCodec[T]` into an `MCodec[U]` given both directions of the conversion. The arguments are
+read-first and curried. A `NonFatal` throw from `onRead` surfaces as a `ReadFailure`, from `onWrite` as a
+`WriteFailure`, so it also suits conversions that can fail, such as parsing or validation:
 
 ```scala
 import halotukozak.mcodec.*
 
 opaque type Email = String
-given MCodec[Email] = MCodec[String].transform(identity, identity)
+given MCodec[Email] = MCodec[String].transformed[Email](identity)(identity)
 
 case class UserId(value: Int)
-given MCodec[UserId] = MCodec[Int].transform(_.value, UserId(_))
-```
-
-The arguments are `(onWrite: U => T, onRead: T => U)`, write first.
-
-## `transformed` — map with failure handling
-
-The same map, run inside a `try`/`catch`. A `NonFatal` throw from `onRead` surfaces as a `ReadFailure`, from `onWrite`
-as a `WriteFailure`. Use it when the conversion can fail, such as parsing or validation. The arguments are read-first
-and curried:
-
-```scala
-import halotukozak.mcodec.*
-
-final case class Tagged(raw: String)
-given MCodec[Tagged] = MCodec[String].transformed(Tagged(_))(_.raw)
+given MCodec[UserId] = MCodec[Int].transformed(UserId(_))(_.value)
 ```
 
 ## `nullable` — allow an explicit `null`
@@ -64,23 +50,23 @@ final case class Expr(sub: Option[Expr])
 given exprCodec: MCodec[Expr] = MCodec.makeLazy(MCodec.derived[Expr])
 ```
 
-## `create` — a codec from two functions
+## Writing a codec by hand
 
-`MCodec.create` takes a read function and a write function against the raw `Input`/`Output`:
+Implement `MCodec` against the raw `Input` / `Output`:
 
 ```scala
 import halotukozak.mcodec.*
 
 final case class Wrap(n: Int)
 
-given MCodec[Wrap] = MCodec.create[Wrap](
-  in => Wrap(MCodec.read[Int](in)),
-  (out, w) => MCodec.write(out, w.n),
-)
+given MCodec[Wrap]:
+  def read(in: Input^): Wrap = Wrap(MCodec.read[Int](in))
+  def write(out: Output^, w: Wrap): Unit = MCodec.write(out, w.n)
 ```
 
-For common shapes there are typed variants: `createSimple` (one scalar via `in.readInt()` / `out.writeInt(…)`),
-`createList`, and `createObject`. They let you drive the streaming API without routing through another `MCodec`.
+For common shapes there are base traits that handle `null` and the shape check for you: `SimpleCodec` (one scalar via
+`in.readInt()` / `out.writeInt(…)`), `ListCodec`, and `ObjectCodec`. They let you drive the streaming API without
+routing through another `MCodec`.
 
 ## `forceTransientDefaults`
 

@@ -91,6 +91,6 @@ bare string, `@defaultCase` for a fallback, plus the field-level controls.
 ## Next steps
 
 - [Annotations](annotations.html) — rename fields and cases, switch the ADT encoding, drop defaulted fields
-- [Combinators](combinators.html) — build codecs from existing ones (`transform`, `nullable`, `makeLazy`, …)
+- [Combinators](combinators.html) — build codecs from existing ones (`transformed`, `nullable`, `makeLazy`, …)
 - [Backends](backends.html) — the format-agnostic `Input`/`Output` core
 - [Benchmarks](benchmarks.html) — compile time and throughput against the field

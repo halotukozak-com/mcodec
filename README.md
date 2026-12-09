@@ -19,7 +19,7 @@ an abstract streaming `Input`/`Output`, so the same `MCodec[T]` works across any
 - **Annotation-aware** — `@name` to rename fields and ADT cases on the wire, `@flatten` / `@defaultCase` for ADTs,
   `@stringEnum` to encode an enum case by name, `@outOfOrder` to accept a field regardless of wire position, and
   `@transientDefault` to omit a field from output when it equals its declared default
-- **Combinators** — `transform`, `transformed`, `nullable`, and `makeLazy` for building codecs from existing ones
+- **Combinators** — `transformed`, `nullable`, and `makeLazy` for building codecs from existing ones
 - **Explicit nulls** — compiled with `-Yexplicit-nulls`; nullability is expressed in the types
 
 Built-in codecs cover the primitives, `BigInt`/`BigDecimal`, `UUID`, `Option`, `Either`, tuples, and the common
@@ -84,7 +84,7 @@ Build codecs from existing ones with the combinators on `MCodec`:
 import halotukozak.mcodec.*
 
 opaque type Email = String
-given MCodec[Email] = MCodec[String].transform(identity, identity)
+given MCodec[Email] = MCodec[String].transformed[Email](identity)(identity)
 
 val nullableInt: MCodec[Int | Null] = MCodec[Int].nullable
 ```

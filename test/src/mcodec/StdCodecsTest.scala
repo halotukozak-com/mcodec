@@ -80,8 +80,10 @@ class StdCodecsTest extends RoundTrip(InMemoryBackend), JsonConv:
     assertEquals(MKeyCodec[Int].writeKey(7), "7")
     assertEquals(MKeyCodec[Int].readKey("7"), 7)
 
-  test("MKeyCodec.create builds a working instance"):
-    val k = MKeyCodec.create[Long](_.toString, _.toLong)
+  test("a hand-written MKeyCodec works"):
+    val k = new MKeyCodec[Long]:
+      def writeKey(key: Long): String = key.toString
+      def readKey(name: String): Long = name.toLong
     assertEquals(k.writeKey(9L), "9")
     assertEquals(k.readKey("9"), 9L)
 
