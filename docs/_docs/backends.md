@@ -38,6 +38,20 @@ val s: String = Json.write(Point(1, 2)) // {"x":1,"y":2}
 val p: Point = Json.read[Point](s)
 ```
 
+Every format also has `readOrRaise`, which raises a `ReadFailure` into the enclosing
+[`Raise`](https://github.com/halotukozak-com/commons) scope instead of throwing it. The caller picks the shape of the
+result with `either`, `option` or `maybe`:
+
+```scala
+import halotukozak.mcodec.*
+import halotukozak.commons.raise.*
+
+case class Point(x: Int, y: Int) derives MCodec
+
+val parsed: Either[ReadFailure, Point] = either(Json.readOrRaise[Point]("""{"x":1,"y":2}"""))
+val maybePoint: Option[Point] = option(Json.readOrRaise[Point]("not json"))
+```
+
 `Json.writePretty(value, indent = 2)` indents the output with `indent` spaces per level. `Json.readFrom(reader)` and
 `Json.writeTo(value, writer)` take a `java.io.Reader` and `java.io.Writer`; both buffer the whole text, so they are
 conveniences, not incremental streaming.

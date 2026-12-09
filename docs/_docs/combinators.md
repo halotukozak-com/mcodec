@@ -24,6 +24,24 @@ case class UserId(value: Int)
 given MCodec[UserId] = MCodec[Int].transformed(UserId(_))(_.value)
 ```
 
+## `transformedOrRaise` — map with a validation that raises
+
+`transformedOrRaise` is `transformed` for conversions that can reject a value. `onRead` runs with a `Raise[String]` in
+scope, so it reports a bad value with `raise` or `ensure` from [commons](https://github.com/halotukozak-com/commons)
+instead of throwing. The message becomes the `ReadFailure`:
+
+```scala
+import halotukozak.mcodec.*
+import halotukozak.commons.raise.*
+
+final case class Email(value: String)
+
+given MCodec[Email] = MCodec[String].transformedOrRaise[Email](s =>
+  ensure(s.contains('@'))("not an email: " + s)
+  Email(s),
+)(_.value)
+```
+
 ## `nullable` — allow an explicit `null`
 
 mcodec compiles with `-Yexplicit-nulls`, so nullability shows in the types. `nullable` widens `MCodec[T]` to

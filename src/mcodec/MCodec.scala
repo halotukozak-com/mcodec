@@ -3,6 +3,7 @@ package halotukozak.mcodec
 import language.experimental.captureChecking
 import language.experimental.separationChecking
 
+import halotukozak.commons.raise.*
 import halotukozak.made.*
 
 trait MCodec[T]:
@@ -20,6 +21,22 @@ trait MCodec[T]:
       val t = try onWrite(value)
       catch case scala.util.control.NonFatal(e) => throw WriteFailure("onWrite conversion failed", e)
       self.write(output, t)
+
+  /**
+   * Like [[transformed]], but `onRead` reports an invalid value by raising a message (`raise("not an email")`,
+   * `ensure(...)`) instead of throwing. The message becomes the [[ReadFailure]].
+   */
+  final def transformedOrRaise[U](onRead: Raise[String] ?=> T => U)(onWrite: U => T)
+    : MCodec[U]^{this, onRead, onWrite} =
+    new:
+      def read(input: Input^): U =
+        either[String, U](onRead(self.read(input))) match
+          case Right(u) => u
+          case Left(message) => throw ReadFailure(message)
+      def write(output: Output^, value: U): Unit =
+        val t = try onWrite(value)
+        catch case scala.util.control.NonFatal(e) => throw WriteFailure("onWrite conversion failed", e)
+        self.write(output, t)
 
   final def nullable: MCodec[T | Null]^{this} = new:
     def read(input: Input^): T | Null =
