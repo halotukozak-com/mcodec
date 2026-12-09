@@ -27,8 +27,7 @@ A product codec calls `output.writeObject()`, writes each field by name, and clo
 
 ## The JSON backend
 
-`Json` is the only wired-up entry point. `Json.write[T](value)` and `Json.read[T](string)` each need a
-`given MCodec[T]`:
+`Json.write[T](value)` and `Json.read[T](string)` each need a `given MCodec[T]`:
 
 ```scala
 import halotukozak.mcodec.*
@@ -48,8 +47,22 @@ conveniences, not incremental streaming.
 
 ## BSON and CBOR
 
-`Input` / `Output` implementations for BSON and CBOR sit in the source tree and run in the test suite. There is no
-public `Bson` / `Cbor` `read`/`write` object yet, so they are not part of the supported API.
+`Bson` and `Cbor` work the same way, over `Array[Byte]`:
+
+```scala
+import halotukozak.mcodec.*
+
+case class Point(x: Int, y: Int) derives MCodec
+
+val bytes: Array[Byte] = Cbor.write(Point(1, 2))
+val p: Point = Cbor.read[Point](bytes)
+```
+
+`Json`, `Cbor` and `Bson` all extend `Format[Repr]`, which is just `read[T: MCodec](repr: Repr): T` and
+`write[T: MCodec](value: T): Repr`, so code that is generic over the wire format can take a `Format[?]`.
+
+BSON has no bare top-level scalar or array, so `Bson.write` needs a `T` that encodes as an object and throws a
+`WriteFailure` otherwise. Both `read` methods check that nothing is left over.
 
 ## Writing your own backend
 
