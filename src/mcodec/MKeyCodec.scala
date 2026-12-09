@@ -36,3 +36,38 @@ object MKeyCodec:
       try java.util.UUID.fromString(s)
       catch case e: IllegalArgumentException => throw ReadFailure(s"invalid UUID key: $s", e),
   )
+
+  given MKeyCodec[Boolean] = create(
+    _.toString,
+    {
+      case "true" => true
+      case "false" => false
+      case s => throw ReadFailure(s"invalid Boolean key: $s")
+    },
+  )
+
+  given MKeyCodec[Short] = create(
+    _.toString,
+    s =>
+      try s.toShort
+      catch case e: NumberFormatException => throw ReadFailure(s"invalid Short key: $s", e),
+  )
+
+  given MKeyCodec[Byte] = create(
+    _.toString,
+    s =>
+      try s.toByte
+      catch case e: NumberFormatException => throw ReadFailure(s"invalid Byte key: $s", e),
+  )
+
+  given MKeyCodec[Char] = create(
+    _.toString,
+    s => if s.length == 1 then s.charAt(0) else throw ReadFailure(s"invalid Char key: $s"),
+  )
+
+  given MKeyCodec[BigInt] = create(
+    _.toString,
+    s =>
+      try BigInt(s)
+      catch case e: NumberFormatException => throw ReadFailure(s"invalid BigInt key: $s", e),
+  )
