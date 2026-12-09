@@ -77,6 +77,13 @@ class InMemoryInput(value: MValue) extends InputAndSimpleInput:
     case MObj(fields) => new InMemoryObjectInput(fields)
     case _ => mismatch("object")
   update def skip(): Unit = ()
+  update def peekKind(): InputKind = value match
+    case MNull => InputKind.Null
+    case MString(_) => InputKind.String
+    case MBool(_) => InputKind.Boolean
+    case MInt(_) | MLong(_) | MDouble(_) | MBigInt(_) | MBigDecimal(_) => InputKind.Number
+    case MList(_) => InputKind.List
+    case MObj(_) => InputKind.Object
 
 final class InMemoryListInput(items: Vector[MValue]) extends ListInput:
   private var idx = 0

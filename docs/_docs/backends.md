@@ -19,8 +19,8 @@ An `MCodec[T]` never names a format. It reads from an abstract
   `writeBoolean` / `writeBigInt` / `writeBigDecimal` (`writeByte`, `writeChar`, `writeBinary`, … sit on top of those)
 - `writeList(): ListOutput` and `writeObject(): ObjectOutput`, sequential writers you feed elements or named fields
 
-`Input` mirrors it: `readNull()`, `readSimple()`, `readList()`, `readObject()`, `skip()`, and on backends that can
-peek, `peekKind()` — used by `@flatten` and `@outOfOrder`.
+`Input` mirrors it: `readNull()`, `readSimple()`, `readList()`, `readObject()`, `skip()`, and `peekKind()`, which
+probes the next value's kind without consuming it and is used by `@flatten` and `@outOfOrder`.
 
 A product codec calls `output.writeObject()`, writes each field by name, and closes it. A collection codec calls
 `writeList()`. Reading walks `ObjectInput` / `ListInput` with `hasNext`, `nextField()`, and `nextElement()`.
