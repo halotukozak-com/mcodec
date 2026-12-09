@@ -60,9 +60,11 @@ import halotukozak.mcodec.*
 final case class Wrap(n: Int)
 
 given MCodec[Wrap]:
-  def read(in: Input^): Wrap = Wrap(MCodec.read[Int](in))
-  def write(out: Output^, w: Wrap): Unit = MCodec.write(out, w.n)
+  def read(in: Input): Wrap = Wrap(MCodec.read[Int](in))
+  def write(out: Output, w: Wrap): Unit = MCodec.write(out, w.n)
 ```
+
+In a file with capture checking turned on, the parameters are `Input^` and `Output^`.
 
 For common shapes there are base traits that handle `null` and the shape check for you: `SimpleCodec` (one scalar via
 `in.readInt()` / `out.writeInt(…)`), `ListCodec`, and `ObjectCodec`. They let you drive the streaming API without
