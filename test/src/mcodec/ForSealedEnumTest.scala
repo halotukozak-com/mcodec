@@ -1,10 +1,7 @@
 package halotukozak.mcodec
 
 import language.experimental.captureChecking
-
-// separation checking is off here: `Array` capture sets, compiler separation failures
-// https://github.com/halotukozak-com/mcodec/issues/180
-// https://github.com/halotukozak-com/mcodec/issues/182
+import language.experimental.separationChecking
 
 object ForSealedEnumFixtures:
   // Un-annotated: its derived `given` is the default nested-object codec.

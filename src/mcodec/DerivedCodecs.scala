@@ -1,10 +1,7 @@
 package halotukozak.mcodec
 
 import language.experimental.captureChecking
-
-// separation checking is off here: `Array` capture sets, compiler separation failures
-// https://github.com/halotukozak-com/mcodec/issues/180
-// https://github.com/halotukozak-com/mcodec/issues/182
+import language.experimental.separationChecking
 
 import halotukozak.made.NotExists
 
@@ -19,14 +16,16 @@ private final class FieldLookup(names: Array[String]):
     var c = 8
     while c < names.length * 2 do c <<= 1
     c - 1
-  private val slots = new Array[Int](mask + 1) // 0 = empty; else (field index + 1)
-  locally:
+  // 0 = empty; else (field index + 1). Filled once here, never written afterwards.
+  private val slots: Array[Int]^{} =
+    val built = new Array[Int](mask + 1)
     var i = 0
     while i < names.length do
       var s = names(i).hashCode & mask
-      while slots(s) != 0 do s = (s + 1) & mask
-      slots(s) = i + 1
+      while built(s) != 0 do s = (s + 1) & mask
+      built(s) = i + 1
       i += 1
+    caps.freeze(built)
 
   /** Field index for `name`, or -1 if it is not a known field. */
   def indexOf(name: String): Int =
@@ -40,7 +39,7 @@ private final class FieldLookup(names: Array[String]):
 
 final class ProductCodec[T](
   typeName: String,
-  labels: Array[String],
+  labels: Array[String]^{},
   childCodecsByName: => Array[MCodec[Any]]^{},
   defaults: Array[Any | NotExists],
   optionalFlags: Array[Boolean],
@@ -53,14 +52,15 @@ final class ProductCodec[T](
   genCodecsByName: => Array[MCodec[Any]]^{},
 ) extends ObjectCodec[T],
     SizedCodec[T]:
-  private[mcodec] def bodyFieldNames: Array[String] = labels
+  private[mcodec] def bodyFieldNames: Array[String]^{} = labels
   private lazy val childCodecs = childCodecsByName
   private lazy val genCodecs = genCodecsByName
-  private val fields = new FieldLookup(labels)
+  private val fields: FieldLookup^{} = new FieldLookup(labels)
 
   // Only an `@optionalParam` field is optional: omitted when empty, and empty when missing. Without the annotation
   // `None` and `null` are written like any other value.
-  private val empties = Array.tabulate(labels.length)(i => if optionalFlags(i) then branches(i) else null)
+  private val empties: Array[AnyBranch | Null]^{} =
+    caps.freeze(Array.tabulate(labels.length)(i => if optionalFlags(i) then branches(i) else null))
 
   // Single source of truth for both counting and writing. Structural `==` is the
   // transient-default contract; Array-typed defaults compare by reference (rarely omitted).
@@ -134,7 +134,7 @@ final class ProductCodec[T](
 
 final class NestedSumCodec[T](
   typeName: String,
-  caseNames: Array[String],
+  caseNames: Array[String]^{},
   caseCodecs: => Array[MCodec[Any]]^{},
   ordinalOf: T => Int,
   defaultCaseIdx: Int,
@@ -178,7 +178,7 @@ final class NestedSumCodec[T](
 
 final class FlatSumCodec[T](
   typeName: String,
-  caseNames: Array[String],
+  caseNames: Array[String]^{},
   caseCodecs: => Array[MCodec[Any]]^{},
   ordinalOf: T => Int,
   caseFieldName: String,
@@ -200,10 +200,10 @@ final class FlatSumCodec[T](
       i += 1
     true
 
-  private def bodyFieldNames(codec: MCodec[Any]): Array[String] = codec match
+  private def bodyFieldNames(codec: MCodec[Any]): Array[String]^{} = codec match
     case p: ProductCodec[?] => p.bodyFieldNames
     case s: SingletonCodec[?] => s.bodyFieldNames
-    case _ => Array.empty
+    case _ => caps.freeze(Array.empty[String])
 
   // `forced` (IgnoreTransientDefaults marker) propagates into the product body so its
   // `@transientDefault` fields are force-written and the declared size still matches.
@@ -252,7 +252,7 @@ final class FlatSumCodec[T](
 
 final class EnumStringCodec[T](
   typeName: String,
-  caseNames: Array[String],
+  caseNames: Array[String]^{},
   caseCodecs: => Array[MCodec[Any]]^{},
   ordinalOf: T => Int,
 ) extends SimpleCodec[T]:
@@ -268,7 +268,7 @@ final class EnumStringCodec[T](
     else values(idx).asInstanceOf[T]
 
 final class SingletonCodec[T](val value: T) extends ObjectCodec[T], SizedCodec[T]:
-  private[mcodec] def bodyFieldNames: Array[String] = Array.empty
+  private[mcodec] def bodyFieldNames: Array[String]^{} = caps.freeze(Array.empty[String])
   def sizeOf(value: T): Int = 0
   def writeObject(out: ObjectOutput^, v: T): Unit = ()
   def readObject(in: ObjectInput^): T = value

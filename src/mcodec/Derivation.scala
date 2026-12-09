@@ -92,10 +92,10 @@ trait Derivation:
 
   inline def forSealedEnum[T: Made.Of as m]: MCodec[T] = inline m match
     case sm: Made.SumOf[T] =>
-      val caseNames: Array[String]^{} = caps.freeze(compiletime.constValueTuple[sm.ElemLabels].toArrayOf[String])
-      val values = summonOrDeriveCases[sm.ElemTypes].toArray.map:
+      val caseNames: Array[String]^{} = Derivation.frozen(compiletime.constValueTuple[sm.ElemLabels].toArrayOf[String])
+      val values = Derivation.frozen(summonOrDeriveCases[sm.ElemTypes].toArray.map:
         case s: SingletonCodec[?] => s.value
-        case _ => throw ReadFailure(s"forSealedEnum requires every case to be a singleton")
+        case _ => throw ReadFailure(s"forSealedEnum requires every case to be a singleton"))
       val ordinal = sm.ordinal
       fromKeyCodec[T](
         using MKeyCodec.create(
