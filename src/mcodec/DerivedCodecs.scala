@@ -109,13 +109,13 @@ final class ProductCodec[T](
     val values = Array.fill[Any](n)(Absent)
     val deferred = scala.collection.mutable.ArrayBuffer.empty[(Int, CapturedValue)]
     while in.hasNext do
-      val f = in.nextField()
-      val idx = fields.indexOf(f.fieldName)
-      if idx < 0 then f.skip()
-      else if outOfOrderFlags(idx) then deferred += (idx -> CapturedValue.capture(f))
-      else
-        values(idx) = withSegment(PathSegment.Field(f.fieldName)):
-          childCodecs(idx).read(f)
+      in.withField[Unit]: f =>
+        val idx = fields.indexOf(f.fieldName)
+        if idx < 0 then f.skip()
+        else if outOfOrderFlags(idx) then deferred += (idx -> CapturedValue.capture(f))
+        else
+          values(idx) = withSegment(PathSegment.Field(f.fieldName)):
+            childCodecs(idx).read(f)
     deferred.foreach: (idx, cv) =>
       values(idx) = withSegment(PathSegment.Field(labels(idx))):
         childCodecs(idx).read(new CapturedInput(cv))
