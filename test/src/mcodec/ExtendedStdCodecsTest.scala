@@ -59,7 +59,8 @@ class ExtendedStdCodecsTest extends RoundTrip(InMemoryBackend), JsonConv, UnionS
       assert(read.sameElements(b))
 
   test("Array[Byte] JSON wire shape is a quoted base64 string"):
-    val s = Array[Byte](0, 1, 2).toJson[Array[Byte]]
+    val bytes: Array[Byte]^{} = caps.freeze(Array[Byte](0, 1, 2))
+    val s = bytes.toJson[Array[Byte]^{}]
     assert(s.startsWith("\"") && s.endsWith("\""), s"expected quoted base64, got $s")
     val decoded = java.util.Base64.getDecoder.nn.decode(s.substring(1, s.length - 1)).nn
     assert(decoded.sameElements(Array[Byte](0, 1, 2)))

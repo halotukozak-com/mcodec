@@ -1,9 +1,7 @@
 package halotukozak.mcodec
 
 import language.experimental.captureChecking
-
-// separation checking is off here: `Array` capture sets
-// https://github.com/halotukozak-com/mcodec/issues/180
+import language.experimental.separationChecking
 
 import halotukozak.mcodec.annotation.stringEnum
 

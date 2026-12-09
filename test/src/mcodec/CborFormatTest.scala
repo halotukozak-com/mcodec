@@ -1,9 +1,7 @@
 package halotukozak.mcodec
 
 import language.experimental.captureChecking
-
-// separation checking is off here: `Array` capture sets
-// https://github.com/halotukozak-com/mcodec/issues/180
+import language.experimental.separationChecking
 
 import halotukozak.mcodec.MKeyCodec.given
 
@@ -76,7 +74,7 @@ class CborFormatTest extends munit.FunSuite, CborConv:
     assertEquals(Bytes("").toCborHex[Bytes], "40")
     assertEquals(Bytes("ab").toCborHex[Bytes], "426162")
     assertEquals(Bytes("ąć").toCborHex[Bytes], "44C485C487")
-    assertEquals((new Bytes(Array[Byte](-1, 0, 1))).toCborHex[Bytes], "43FF0001")
+    assertEquals((new Bytes(caps.freeze(Array[Byte](-1, 0, 1)))).toCborHex[Bytes], "43FF0001")
 
   // ---- B5: bignum + timestamp tags ----
   test("B5 bignum tags 2/3"):
