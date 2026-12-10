@@ -2,6 +2,7 @@ package bench.codecs
 
 import bench.models.*
 import halotukozak.mcodec.*
+import halotukozak.commons.raise.*
 
 /** mcodec (this repo) — JSON backend via `Json.read` / `Json.write`. */
 object McodecCodecs:
@@ -24,7 +25,7 @@ object McodecCodecs:
 
   private def codec[A](using c: MCodec[A]): JsonCodec[A] = new JsonCodec[A]:
     def encode(value: A): String = Json.write(value)
-    def decode(json: String): A = Json.read[A](json)
+    def decode(json: String): A = either(Json.read[A](json)).fold(failure => throw failure, identity)
 
   val primitives: JsonCodec[Primitives] = codec
   val company: JsonCodec[Company] = codec

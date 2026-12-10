@@ -28,20 +28,9 @@ A product codec calls `output.writeObject()`, writes each field by name, and clo
 
 ## The JSON backend
 
-`Json.write[T](value)` and `Json.read[T](string)` each need a `given MCodec[T]`:
-
-```scala
-import halotukozak.mcodec.*
-
-case class Point(x: Int, y: Int) derives MCodec
-
-val s: String = Json.write(Point(1, 2)) // {"x":1,"y":2}
-val p: Point = Json.read[Point](s)
-```
-
-Every format also has `readOrRaise`, which raises a `ReadFailure` into the enclosing
-[`Raise`](https://github.com/halotukozak-com/commons) scope instead of throwing it. The caller picks the shape of the
-result with `either`, `option` or `maybe`:
+`Json.write[T](value)` and `Json.read[T](string)` each need a `given MCodec[T]`. Reading takes a `Raise[ReadFailure]`
+from [commons](https://github.com/halotukozak-com/commons): a malformed input is raised into the enclosing scope, and
+the caller picks the shape of the result with `either`, `option` or `maybe`:
 
 ```scala
 import halotukozak.mcodec.*
@@ -49,8 +38,9 @@ import halotukozak.commons.raise.*
 
 case class Point(x: Int, y: Int) derives MCodec
 
-val parsed: Either[ReadFailure, Point] = either(Json.readOrRaise[Point]("""{"x":1,"y":2}"""))
-val maybePoint: Option[Point] = option(Json.readOrRaise[Point]("not json"))
+val s: String = Json.write(Point(1, 2)) // {"x":1,"y":2}
+val p: Either[ReadFailure, Point] = either(Json.read[Point](s))
+val bad: Option[Point] = option(Json.read[Point]("not json"))
 ```
 
 `Json.writePretty(value, indent = 2)` indents the output with `indent` spaces per level. `Json.readFrom(reader)` and
@@ -66,11 +56,12 @@ conveniences, not incremental streaming.
 
 ```scala
 import halotukozak.mcodec.*
+import halotukozak.commons.raise.*
 
 case class Point(x: Int, y: Int) derives MCodec
 
 val bytes: Array[Byte] = Cbor.write(Point(1, 2))
-val p: Point = Cbor.read[Point](bytes)
+val p: Either[ReadFailure, Point] = either(Cbor.read[Point](bytes))
 ```
 
 `Json`, `Cbor` and `Bson` all extend `Format[Repr]`, which is just `read[T: MCodec](repr: Repr): T` and

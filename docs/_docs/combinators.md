@@ -68,7 +68,7 @@ given exprCodec: MCodec[Expr] = MCodec.makeLazy(MCodec.derived[Expr])
 ## Writing a codec by hand
 
 Implement `MCodec` against the raw `Input` / `Output`. Reading takes a `Raise[ReadFailure]`: a failure is raised into
-the caller's scope instead of thrown, and `Json.read` and friends turn it back into an exception:
+the caller's scope instead of thrown:
 
 ```scala
 import halotukozak.mcodec.*

@@ -35,12 +35,13 @@ newtype but a real case class rather than an `opaque type`:
 
 ```scala
 import halotukozak.mcodec.*
+import halotukozak.commons.raise.*
 import halotukozak.made.annotation.transparent
 
 @transparent case class Email(value: String) derives MCodec
 
 Json.write(Email("a@b.com"))    // "a@b.com"
-Json.read[Email]("\"a@b.com\"") // Email("a@b.com")
+either(Json.read[Email]("\"a@b.com\"")) // Right(Email("a@b.com"))
 ```
 
 ## `@flatten` — inline discriminator for ADTs
@@ -76,14 +77,15 @@ one hierarchy is a compile error. It works with the nested encoding and the flat
 
 ```scala
 import halotukozak.mcodec.*
+import halotukozak.commons.raise.*
 import halotukozak.mcodec.annotation.defaultCase
 
 enum NestedCmd derives MCodec:
   case Start(n: Int)
   @defaultCase case Unknown
 
-Json.read[NestedCmd]("{}")            // NestedCmd.Unknown
-Json.read[NestedCmd]("{\"Nope\":{}}") // NestedCmd.Unknown
+either(Json.read[NestedCmd]("{}"))            // Right(NestedCmd.Unknown)
+either(Json.read[NestedCmd]("{\"Nope\":{}}")) // Right(NestedCmd.Unknown)
 ```
 
 ## `@stringEnum` — encode a C-style enum as a string
@@ -93,13 +95,14 @@ For an enum whose cases are all singletons, `@stringEnum` writes the bare case n
 
 ```scala
 import halotukozak.mcodec.*
+import halotukozak.commons.raise.*
 import halotukozak.mcodec.annotation.stringEnum
 
 @stringEnum enum Color derives MCodec:
   case Red, Green, Blue
 
 Json.write[Color](Color.Red)  // "Red"
-Json.read[Color]("\"Green\"") // Color.Green
+either(Json.read[Color]("\"Green\"")) // Right(Color.Green)
 ```
 
 An unknown string fails the read. Without the annotation the enum keeps the empty-object encoding.
@@ -128,9 +131,10 @@ order does not change:
 
 ```scala
 import halotukozak.mcodec.*
+import halotukozak.commons.raise.*
 import halotukozak.mcodec.annotation.outOfOrder
 
 case class OOO(@outOfOrder tag: String, value: Int) derives MCodec
 
-Json.read[OOO]("{\"value\":5,\"tag\":\"hello\"}") // OOO("hello", 5)
+either(Json.read[OOO]("{\"value\":5,\"tag\":\"hello\"}")) // Right(OOO("hello", 5))
 ```
