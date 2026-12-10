@@ -211,28 +211,34 @@ final class MapFieldReadFailed private[mcodec] (
  * Adds a path segment to every failure raised while reading inside it. One small object per call and no segment built
  * until something is actually raised, because this runs for every field and every list element.
  */
-private final class SegmentRaise(outer: Raise[ReadFailure], kind: Int, name: String, index: Int)
-  extends Raise[ReadFailure]:
-  def raise(failure: ReadFailure): Nothing =
-    val segment = kind match
-      case 0 => PathSegment.Field(name)
-      case 1 => PathSegment.Index(index)
-      case 2 => PathSegment.Key(name)
-      case _ => PathSegment.Case(name)
-    outer.raise(failure.prepend(segment))
+private sealed abstract class SegmentRaise(outer: Raise[ReadFailure]) extends Raise[ReadFailure]:
+  protected def segment: PathSegment
+  final def raise(failure: ReadFailure): Nothing = outer.raise(failure.prepend(segment))
+
+private final class FieldRaise(outer: Raise[ReadFailure], name: String) extends SegmentRaise(outer):
+  protected def segment: PathSegment = PathSegment.Field(name)
+
+private final class IndexRaise(outer: Raise[ReadFailure], index: Int) extends SegmentRaise(outer):
+  protected def segment: PathSegment = PathSegment.Index(index)
+
+private final class KeyRaise(outer: Raise[ReadFailure], key: String) extends SegmentRaise(outer):
+  protected def segment: PathSegment = PathSegment.Key(key)
+
+private final class CaseRaise(outer: Raise[ReadFailure], name: String) extends SegmentRaise(outer):
+  protected def segment: PathSegment = PathSegment.Case(name)
 
 inline def withField[A](inline name: String)(inline body: Raise[ReadFailure] ?=> A)(using outer: Raise[ReadFailure])
   : A =
-  body(using new SegmentRaise(outer, 0, name, 0))
+  body(using new FieldRaise(outer, name))
 
 inline def withIndex[A](inline index: Int)(inline body: Raise[ReadFailure] ?=> A)(using outer: Raise[ReadFailure]): A =
-  body(using new SegmentRaise(outer, 1, "", index))
+  body(using new IndexRaise(outer, index))
 
 inline def withKey[A](inline key: String)(inline body: Raise[ReadFailure] ?=> A)(using outer: Raise[ReadFailure]): A =
-  body(using new SegmentRaise(outer, 2, key, 0))
+  body(using new KeyRaise(outer, key))
 
 inline def withCase[A](inline name: String)(inline body: Raise[ReadFailure] ?=> A)(using outer: Raise[ReadFailure]): A =
-  body(using new SegmentRaise(outer, 3, name, 0))
+  body(using new CaseRaise(outer, name))
 
 class WriteFailure(msg: String, cause: Throwable | Null) extends RuntimeException(msg, cause):
   def this(msg: String) = this(msg, null)
