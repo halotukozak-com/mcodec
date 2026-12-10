@@ -23,7 +23,8 @@ An `MCodec[T]` never names a format. It reads from an abstract
 probes the next value's kind without consuming it and is used by `@flatten` and `@outOfOrder`.
 
 A product codec calls `output.writeObject()`, writes each field by name, and closes it. A collection codec calls
-`writeList()`. Reading walks `ObjectInput` / `ListInput` with `hasNext`, `nextField()`, and `nextElement()`.
+`writeList()`. Reading walks `ObjectInput` / `ListInput` with `hasNext`, `nextField()`, and `nextElement()`. Every read method takes a
+`Raise[ReadFailure]`, so a malformed input is a raised failure and not an exception.
 
 ## The JSON backend
 
@@ -36,6 +37,20 @@ case class Point(x: Int, y: Int) derives MCodec
 
 val s: String = Json.write(Point(1, 2)) // {"x":1,"y":2}
 val p: Point = Json.read[Point](s)
+```
+
+Every format also has `readOrRaise`, which raises a `ReadFailure` into the enclosing
+[`Raise`](https://github.com/halotukozak-com/commons) scope instead of throwing it. The caller picks the shape of the
+result with `either`, `option` or `maybe`:
+
+```scala
+import halotukozak.mcodec.*
+import halotukozak.commons.raise.*
+
+case class Point(x: Int, y: Int) derives MCodec
+
+val parsed: Either[ReadFailure, Point] = either(Json.readOrRaise[Point]("""{"x":1,"y":2}"""))
+val maybePoint: Option[Point] = option(Json.readOrRaise[Point]("not json"))
 ```
 
 `Json.writePretty(value, indent = 2)` indents the output with `indent` spaces per level. `Json.readFrom(reader)` and

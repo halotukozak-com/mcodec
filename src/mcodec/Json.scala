@@ -3,8 +3,12 @@ package halotukozak.mcodec
 import language.experimental.captureChecking
 import language.experimental.separationChecking
 
+import halotukozak.commons.raise.*
+
 object Json extends Format[String]:
-  def read[T: MCodec as codec](s: String): T =
+  def read[T: MCodec](s: String): T = throwing(readOrRaise[T](s))
+
+  def readOrRaise[T: MCodec as codec](s: String)(using Raise[ReadFailure]): T =
     val reader = new JsonReader(s)
     val value = codec.read(new JsonInput(reader))
     reader.finishTopLevel()

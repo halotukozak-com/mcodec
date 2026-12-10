@@ -6,6 +6,7 @@ import language.experimental.separationChecking
 import halotukozak.mcodec.MKeyCodec.given
 import halotukozak.mcodec.MValue.*
 import org.scalacheck.{Arbitrary, Gen}
+import halotukozak.commons.raise.*
 
 class StdCodecsTest extends RoundTrip(InMemoryBackend), JsonConv:
   given Arbitrary[java.util.UUID] = Arbitrary(Gen.uuid)
@@ -98,7 +99,7 @@ class StdCodecsTest extends RoundTrip(InMemoryBackend), JsonConv:
   test("a hand-written MKeyCodec works"):
     val k = new MKeyCodec[Long]:
       def writeKey(key: Long): String = key.toString
-      def readKey(name: String): Long = name.toLong
+      def readKey(name: String)(using Raise[ReadFailure]): Long = name.toLong
     assertEquals(k.writeKey(9L), "9")
     assertEquals(k.readKey("9"), 9L)
 

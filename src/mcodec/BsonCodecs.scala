@@ -2,6 +2,7 @@ package halotukozak.mcodec
 
 import language.experimental.captureChecking
 import language.experimental.separationChecking
+import halotukozak.commons.raise.*
 
 /**
  * Manual codecs for BSON-native types with no natural JSON/CBOR representation. Each detects
@@ -14,7 +15,7 @@ trait BsonCodecs:
   this: MCodec.type =>
 
   given MCodec[ObjectId]:
-    def read(in: Input^): ObjectId = in match
+    def read(in: Input^)(using Raise[ReadFailure]): ObjectId = in match
       case b: BsonExtInput => ObjectId(b.readObjectId())
       case _ => ObjectId.fromHex(MCodec.read[String](in))
     def write(out: Output^, v: ObjectId): Unit = out match
@@ -22,7 +23,7 @@ trait BsonCodecs:
       case _ => MCodec.write(out, v.toHexString)
 
   given MCodec[BsonRegex]:
-    def read(in: Input^): BsonRegex = in match
+    def read(in: Input^)(using Raise[ReadFailure]): BsonRegex = in match
       case b: BsonExtInput =>
         val (pattern, options) = b.readRegexValue()
         BsonRegex(pattern, options)
@@ -38,7 +39,7 @@ trait BsonCodecs:
             case _ => f.skip()
         (pattern, options) match
           case (p: String, o: String) => BsonRegex(p, o)
-          case _ => throw ReadFailure("BsonRegex requires both 'pattern' and 'options' fields")
+          case _ => raise(ReadFailure("BsonRegex requires both 'pattern' and 'options' fields"))
     def write(out: Output^, v: BsonRegex): Unit = out match
       case b: BsonExtOutput => b.writeRegexValue(v.pattern, v.options)
       case _ =>
@@ -48,7 +49,7 @@ trait BsonCodecs:
         oo.finish()
 
   given MCodec[JsCode]:
-    def read(in: Input^): JsCode = in match
+    def read(in: Input^)(using Raise[ReadFailure]): JsCode = in match
       case b: BsonExtInput => JsCode(b.readJsCode())
       case _ => JsCode(MCodec.read[String](in))
     def write(out: Output^, v: JsCode): Unit = out match
@@ -56,24 +57,24 @@ trait BsonCodecs:
       case _ => MCodec.write(out, v.code)
 
   given MCodec[MinKey.type]:
-    def read(in: Input^): MinKey.type = in match
+    def read(in: Input^)(using Raise[ReadFailure]): MinKey.type = in match
       case b: BsonExtInput =>
         b.readMinKey()
         MinKey
       case _ =>
-        if MCodec.read[String](in) != "MinKey" then throw ReadFailure("expected \"MinKey\"")
+        if MCodec.read[String](in) != "MinKey" then raise(ReadFailure("expected \"MinKey\""))
         MinKey
     def write(out: Output^, v: MinKey.type): Unit = out match
       case b: BsonExtOutput => b.writeMinKey()
       case _ => MCodec.write(out, "MinKey")
 
   given MCodec[MaxKey.type]:
-    def read(in: Input^): MaxKey.type = in match
+    def read(in: Input^)(using Raise[ReadFailure]): MaxKey.type = in match
       case b: BsonExtInput =>
         b.readMaxKey()
         MaxKey
       case _ =>
-        if MCodec.read[String](in) != "MaxKey" then throw ReadFailure("expected \"MaxKey\"")
+        if MCodec.read[String](in) != "MaxKey" then raise(ReadFailure("expected \"MaxKey\""))
         MaxKey
     def write(out: Output^, v: MaxKey.type): Unit = out match
       case b: BsonExtOutput => b.writeMaxKey()

@@ -2,11 +2,12 @@ package halotukozak.mcodec
 
 import language.experimental.captureChecking
 import language.experimental.separationChecking
+import halotukozak.commons.raise.*
 
 class RoundTripStubTest extends RoundTrip(InMemoryBackend):
 
   given MCodec[Int] = new SimpleCodec[Int]:
-    def readSimple(in: SimpleInput^): Int = in.readInt()
+    def readSimple(in: SimpleInput^)(using Raise[ReadFailure]): Int = in.readInt()
     def writeSimple(out: SimpleOutput^, v: Int): Unit = out.writeInt(v)
 
   roundTrip[Int]("Int")
