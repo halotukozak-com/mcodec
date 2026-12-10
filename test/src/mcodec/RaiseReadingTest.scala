@@ -3,9 +3,9 @@ package halotukozak.mcodec
 import halotukozak.commons.raise.*
 
 // Outside the test class: the init checker rejects the closure that `either` builds when it captures `this`
-private def jsonEither[T: MCodec](s: String): Either[ReadFailure, T] = either(Json.readOrRaise[T](s))
-private def jsonOption[T: MCodec](s: String): Option[T] = option(Json.readOrRaise[T](s))
-private def cborEither[T: MCodec](bytes: Array[Byte]): Either[ReadFailure, T] = either(Cbor.readOrRaise[T](bytes))
+private def jsonEither[T: MCodec](s: String): Either[ReadFailure, T] = either(Json.read[T](s))
+private def jsonOption[T: MCodec](s: String): Option[T] = option(Json.read[T](s))
+private def cborEither[T: MCodec](bytes: Array[Byte]): Either[ReadFailure, T] = either(Cbor.read[T](bytes))
 
 private case class RaisePoint(x: Int, y: Int) derives MCodec
 private case class RaiseLine(from: RaisePoint, to: RaisePoint) derives MCodec
@@ -18,7 +18,7 @@ private val raiseEmailCodec: MCodec[RaiseEmail] =
   )(_.value)
 
 class RaiseReadingTest extends munit.FunSuite:
-  test("readOrRaise returns the value when reading succeeds"):
+  test("read returns the value when reading succeeds"):
     assertEquals(jsonEither[RaisePoint]("""{"x":1,"y":2}"""), Right(RaisePoint(1, 2)))
 
   test("a failure is raised, not thrown, and keeps its type"):
@@ -42,7 +42,7 @@ class RaiseReadingTest extends munit.FunSuite:
     assert(cborEither[Int](Array[Byte](0x18)).isLeft)
     assertEquals(cborEither[Int](Cbor.write(7)), Right(7))
 
-  test("Json.read still throws the same failure"):
+  test("a Raise that throws makes read throw the same failure"):
     intercept[MissingField](Json.read[RaisePoint]("""{"x":1}"""))
 
   test("transformed lets onRead raise a ReadFailure"):

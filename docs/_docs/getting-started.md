@@ -25,14 +25,17 @@ Add `derives MCodec` to a case class, enum, or sealed hierarchy:
 
 ```scala
 import halotukozak.mcodec.*
+import halotukozak.commons.raise.*
 
 case class User(name: String, age: Int) derives MCodec
 
-val json = Json.write(User("Alice", 30)) // {"name":"Alice","age":30}
-val user = Json.read[User](json)          // User("Alice", 30)
+val user = either[ReadFailure | WriteFailure, User]:
+  val json = Json.write(User("Alice", 30)) // {"name":"Alice","age":30}
+  Json.read[User](json)                    // User("Alice", 30)
 ```
 
-`Json.write` returns a `String` and `Json.read[T]` parses one. Both look up a `given MCodec[T]`, which `derives MCodec`
+`Json.write` returns a `String` and `Json.read[T]` parses one, raising a `ReadFailure` into the enclosing `Raise` scope
+(`either`, `option` or `maybe` from commons). Both look up a `given MCodec[T]`, which `derives MCodec`
 places in the companion object.
 
 Derivation recurses. The codec for `User` is built from the codecs for `String` and `Int`; the codec for a record with
@@ -75,14 +78,15 @@ A sealed hierarchy defaults to a **nested discriminator**: a one-key object whos
 
 ```scala
 import halotukozak.mcodec.*
+import halotukozak.commons.raise.*
 
 enum Shape derives MCodec:
   case Circle(radius: Double)
   case Rectangle(w: Double, h: Double)
   case Point
 
-Json.write[Shape](Shape.Circle(2.0))   // {"Circle":{"radius":2.0}}
-Json.write[Shape](Shape.Point)         // {"Point":{}}
+either(Json.write[Shape](Shape.Circle(2.0)))   // Right({"Circle":{"radius":2.0}})
+either(Json.write[Shape](Shape.Point))         // Right({"Point":{}})
 ```
 
 [Annotations](annotations.html) covers the alternatives: `@flatten` for an inline `_case` field, `@stringEnum` for a

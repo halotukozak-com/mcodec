@@ -6,17 +6,13 @@ import language.experimental.separationChecking
 import halotukozak.commons.raise.*
 
 object Json extends Format[String]:
-  def read[T: MCodec](s: String): T = throwing(readOrRaise[T](s))
-
-  def readOrRaise[T: MCodec as codec](s: String)(using Raise[ReadFailure]): T =
+  def read[T: MCodec as codec](s: String)(using Raise[ReadFailure]): T =
     val reader = new JsonReader(s)
     val value = codec.read(new JsonInput(reader))
     reader.finishTopLevel()
     value
 
-  def write[T: MCodec](value: T): String = throwingWrite(writeOrRaise[T](value))
-
-  def writeOrRaise[T: MCodec as codec](value: T)(using Raise[WriteFailure]): String =
+  def write[T: MCodec as codec](value: T)(using Raise[WriteFailure]): String =
     val sb = new StringBuilder(512)
     codec.write(new JsonOutput(sb), value)
     sb.toString
@@ -29,7 +25,7 @@ object Json extends Format[String]:
     sb.toString
 
   /** Reads all of `reader` and parses it. The whole input is buffered; this is not incremental. */
-  def readFrom[T: MCodec](reader: java.io.Reader): T =
+  def readFrom[T: MCodec](reader: java.io.Reader)(using Raise[ReadFailure]): T =
     val sb = new StringBuilder
     var c = reader.read()
     while c >= 0 do

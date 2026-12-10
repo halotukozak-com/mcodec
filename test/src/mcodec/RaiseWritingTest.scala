@@ -3,25 +3,25 @@ package halotukozak.mcodec
 import halotukozak.commons.raise.*
 
 // Outside the test class: the init checker rejects the closure that `either` builds when it captures `this`
-private def bsonEither[T: MCodec](value: T): Either[WriteFailure, Array[Byte]] = either(Bson.writeOrRaise[T](value))
-private def jsonEither[T: MCodec](value: T): Either[WriteFailure, String] = either(Json.writeOrRaise[T](value))
+private def writeBsonEither[T: MCodec](value: T): Either[WriteFailure, Array[Byte]] = either(Bson.write[T](value))
+private def writeJsonEither[T: MCodec](value: T): Either[WriteFailure, String] = either(Json.write[T](value))
 
 private case class WritePoint(x: Int, y: Int) derives MCodec
 private case class WriteNul(@halotukozak.made.annotation.name("a\u0000b") v: Int) derives MCodec
 
 class RaiseWritingTest extends munit.FunSuite:
-  test("writeOrRaise returns the value when writing succeeds"):
-    assertEquals(jsonEither(WritePoint(1, 2)), Right("""{"x":1,"y":2}"""))
+  test("write returns the value when writing succeeds"):
+    assertEquals(writeJsonEither(WritePoint(1, 2)), Right("""{"x":1,"y":2}"""))
 
   test("BSON rejects a scalar at the top level with a raised failure"):
-    val result = bsonEither(1)
+    val result = writeBsonEither(1)
     assert(result.left.exists(_.getMessage.nn.contains("document")), result)
 
   test("BSON raises for a field name that contains a NUL byte"):
-    val result = bsonEither(WriteNul(1))
+    val result = writeBsonEither(WriteNul(1))
     assert(result.left.exists(_.getMessage.nn.contains("NUL")), result)
 
-  test("Json.write and Bson.write still throw the failure"):
+  test("a Raise that throws makes write throw the same failure"):
     intercept[WriteFailure](Bson.write(1)): Unit
     intercept[WriteFailure](Bson.write(WriteNul(1))): Unit
 
