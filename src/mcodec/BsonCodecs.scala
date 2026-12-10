@@ -18,7 +18,7 @@ trait BsonCodecs:
     def read(in: Input^)(using Raise[ReadFailure]): ObjectId = in match
       case b: BsonExtInput => ObjectId(b.readObjectId())
       case _ => ObjectId.fromHex(MCodec.read[String](in))
-    def write(out: Output^, v: ObjectId): Unit = out match
+    def write(out: Output^, v: ObjectId)(using Raise[WriteFailure]): Unit = out match
       case b: BsonExtOutput => b.writeObjectId(v.bytes)
       case _ => MCodec.write(out, v.toHexString)
 
@@ -40,7 +40,7 @@ trait BsonCodecs:
         (pattern, options) match
           case (p: String, o: String) => BsonRegex(p, o)
           case _ => raise(ReadFailure("BsonRegex requires both 'pattern' and 'options' fields"))
-    def write(out: Output^, v: BsonRegex): Unit = out match
+    def write(out: Output^, v: BsonRegex)(using Raise[WriteFailure]): Unit = out match
       case b: BsonExtOutput => b.writeRegexValue(v.pattern, v.options)
       case _ =>
         val oo = out.writeObject()
@@ -52,7 +52,7 @@ trait BsonCodecs:
     def read(in: Input^)(using Raise[ReadFailure]): JsCode = in match
       case b: BsonExtInput => JsCode(b.readJsCode())
       case _ => JsCode(MCodec.read[String](in))
-    def write(out: Output^, v: JsCode): Unit = out match
+    def write(out: Output^, v: JsCode)(using Raise[WriteFailure]): Unit = out match
       case b: BsonExtOutput => b.writeJsCode(v.code)
       case _ => MCodec.write(out, v.code)
 
@@ -64,7 +64,7 @@ trait BsonCodecs:
       case _ =>
         if MCodec.read[String](in) != "MinKey" then raise(ReadFailure("expected \"MinKey\""))
         MinKey
-    def write(out: Output^, v: MinKey.type): Unit = out match
+    def write(out: Output^, v: MinKey.type)(using Raise[WriteFailure]): Unit = out match
       case b: BsonExtOutput => b.writeMinKey()
       case _ => MCodec.write(out, "MinKey")
 
@@ -76,6 +76,6 @@ trait BsonCodecs:
       case _ =>
         if MCodec.read[String](in) != "MaxKey" then raise(ReadFailure("expected \"MaxKey\""))
         MaxKey
-    def write(out: Output^, v: MaxKey.type): Unit = out match
+    def write(out: Output^, v: MaxKey.type)(using Raise[WriteFailure]): Unit = out match
       case b: BsonExtOutput => b.writeMaxKey()
       case _ => MCodec.write(out, "MaxKey")

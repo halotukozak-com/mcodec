@@ -13,6 +13,10 @@ trait Format[Repr]:
   /** Reads a `T`, throwing the [[ReadFailure]] if there is one. */
   def read[T: MCodec](repr: Repr): T
 
+  /** Writes a `T`, raising a [[WriteFailure]] into the enclosing scope. */
+  def writeOrRaise[T: MCodec](value: T)(using Raise[WriteFailure]): Repr
+
+  /** Writes a `T`, throwing the [[WriteFailure]] if there is one. */
   def write[T: MCodec](value: T): Repr
 
 /**
@@ -21,5 +25,11 @@ trait Format[Repr]:
  */
 inline private[mcodec] def throwing[T](inline block: Raise[ReadFailure] ?=> T): T =
   either[ReadFailure, T](block) match
+    case Right(value) => value
+    case Left(failure) => throw failure
+
+/** [[throwing]] for the write side. */
+inline private[mcodec] def throwingWrite[T](inline block: Raise[WriteFailure] ?=> T): T =
+  either[WriteFailure, T](block) match
     case Right(value) => value
     case Left(failure) => throw failure

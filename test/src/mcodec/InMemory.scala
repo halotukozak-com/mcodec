@@ -23,16 +23,16 @@ import MValue.*
 import halotukozak.commons.raise.*
 
 final class InMemoryOutput(sink: MValue => Unit) extends OutputAndSimpleOutput:
-  update def writeNull(): Unit = sink(MNull)
-  update def writeString(str: String): Unit = sink(MString(str))
-  update def writeBoolean(b: Boolean): Unit = sink(MBool(b))
-  update def writeInt(i: Int): Unit = sink(MInt(i))
-  update def writeLong(l: Long): Unit = sink(MLong(l))
-  update def writeDouble(d: Double): Unit = sink(MDouble(d))
-  update def writeBigInt(b: BigInt): Unit = sink(MBigInt(b))
-  update def writeBigDecimal(b: BigDecimal): Unit = sink(MBigDecimal(b))
-  update def writeList(): ListOutput^{any, this} = new InMemoryListOutput(sink)
-  update def writeObject(): ObjectOutput^{any, this} = new InMemoryObjectOutput(sink)
+  update def writeNull()(using Raise[WriteFailure]): Unit = sink(MNull)
+  update def writeString(str: String)(using Raise[WriteFailure]): Unit = sink(MString(str))
+  update def writeBoolean(b: Boolean)(using Raise[WriteFailure]): Unit = sink(MBool(b))
+  update def writeInt(i: Int)(using Raise[WriteFailure]): Unit = sink(MInt(i))
+  update def writeLong(l: Long)(using Raise[WriteFailure]): Unit = sink(MLong(l))
+  update def writeDouble(d: Double)(using Raise[WriteFailure]): Unit = sink(MDouble(d))
+  update def writeBigInt(b: BigInt)(using Raise[WriteFailure]): Unit = sink(MBigInt(b))
+  update def writeBigDecimal(b: BigDecimal)(using Raise[WriteFailure]): Unit = sink(MBigDecimal(b))
+  update def writeList()(using Raise[WriteFailure]): ListOutput^{any, this} = new InMemoryListOutput(sink)
+  update def writeObject()(using Raise[WriteFailure]): ObjectOutput^{any, this} = new InMemoryObjectOutput(sink)
 
 final class InMemoryListOutput(sink: MValue => Unit) extends ListOutput:
   private val buffer = Vector.newBuilder[MValue]
@@ -41,7 +41,7 @@ final class InMemoryListOutput(sink: MValue => Unit) extends ListOutput:
 
 final class InMemoryObjectOutput(sink: MValue => Unit) extends ObjectOutput:
   private val buffer = Vector.newBuilder[(String, MValue)]
-  update def writeField(key: String): Output^{any, this} = new InMemoryOutput(v => buffer += (key -> v))
+  update def writeField(key: String)(using Raise[WriteFailure]): Output^{any, this} = new InMemoryOutput(v => buffer += (key -> v))
   update def finish(): Unit = sink(MObj(buffer.result()))
 
 class InMemoryInput(value: MValue) extends InputAndSimpleInput:
@@ -127,16 +127,16 @@ object InMemoryBackend extends Backend:
 
 // JSON declareSize is a no-op; this fixture captures declared sizes so exact element counts are observable.
 final class RecordingOutput(sink: MValue => Unit, record: Int => Unit) extends OutputAndSimpleOutput:
-  update def writeNull(): Unit = sink(MNull)
-  update def writeString(str: String): Unit = sink(MString(str))
-  update def writeBoolean(b: Boolean): Unit = sink(MBool(b))
-  update def writeInt(i: Int): Unit = sink(MInt(i))
-  update def writeLong(l: Long): Unit = sink(MLong(l))
-  update def writeDouble(d: Double): Unit = sink(MDouble(d))
-  update def writeBigInt(b: BigInt): Unit = sink(MBigInt(b))
-  update def writeBigDecimal(b: BigDecimal): Unit = sink(MBigDecimal(b))
-  update def writeList(): ListOutput^{any, this} = new RecordingListOutput(sink, record)
-  update def writeObject(): ObjectOutput^{any, this} = new RecordingObjectOutput(sink, record)
+  update def writeNull()(using Raise[WriteFailure]): Unit = sink(MNull)
+  update def writeString(str: String)(using Raise[WriteFailure]): Unit = sink(MString(str))
+  update def writeBoolean(b: Boolean)(using Raise[WriteFailure]): Unit = sink(MBool(b))
+  update def writeInt(i: Int)(using Raise[WriteFailure]): Unit = sink(MInt(i))
+  update def writeLong(l: Long)(using Raise[WriteFailure]): Unit = sink(MLong(l))
+  update def writeDouble(d: Double)(using Raise[WriteFailure]): Unit = sink(MDouble(d))
+  update def writeBigInt(b: BigInt)(using Raise[WriteFailure]): Unit = sink(MBigInt(b))
+  update def writeBigDecimal(b: BigDecimal)(using Raise[WriteFailure]): Unit = sink(MBigDecimal(b))
+  update def writeList()(using Raise[WriteFailure]): ListOutput^{any, this} = new RecordingListOutput(sink, record)
+  update def writeObject()(using Raise[WriteFailure]): ObjectOutput^{any, this} = new RecordingObjectOutput(sink, record)
 
 final class RecordingListOutput(sink: MValue => Unit, record: Int => Unit) extends ListOutput:
   private val buffer = Vector.newBuilder[MValue]
@@ -149,7 +149,7 @@ final class RecordingObjectOutput(sink: MValue => Unit, record: Int => Unit) ext
   private val buffer = Vector.newBuilder[(String, MValue)]
   override update def declareSize(size: Int): Unit = record(size)
   override def wantsDeclaredSize: Boolean = true
-  update def writeField(key: String): Output^{any, this} = new RecordingOutput(v => buffer += (key -> v), record)
+  update def writeField(key: String)(using Raise[WriteFailure]): Output^{any, this} = new RecordingOutput(v => buffer += (key -> v), record)
   update def finish(): Unit = sink(MObj(buffer.result()))
 
 object RecordingBackend extends Backend:

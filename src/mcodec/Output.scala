@@ -3,33 +3,34 @@ package halotukozak.mcodec
 import language.experimental.captureChecking
 import language.experimental.separationChecking
 import caps.any
+import halotukozak.commons.raise.*
 
 trait Output extends caps.Stateful, caps.ExclusiveCapability:
-  update def writeNull(): Unit
-  update def writeSimple(): SimpleOutput^{any, this}
-  update def writeList(): ListOutput^{any, this}
-  update def writeObject(): ObjectOutput^{any, this}
+  update def writeNull()(using Raise[WriteFailure]): Unit
+  update def writeSimple()(using Raise[WriteFailure]): SimpleOutput^{any, this}
+  update def writeList()(using Raise[WriteFailure]): ListOutput^{any, this}
+  update def writeObject()(using Raise[WriteFailure]): ObjectOutput^{any, this}
 
 trait SimpleOutput extends caps.Stateful, caps.ExclusiveCapability:
-  update def writeString(str: String): Unit
-  update def writeBoolean(b: Boolean): Unit
-  update def writeInt(i: Int): Unit
-  update def writeLong(l: Long): Unit
-  update def writeDouble(d: Double): Unit
-  update def writeBigInt(b: BigInt): Unit
-  update def writeBigDecimal(b: BigDecimal): Unit
+  update def writeString(str: String)(using Raise[WriteFailure]): Unit
+  update def writeBoolean(b: Boolean)(using Raise[WriteFailure]): Unit
+  update def writeInt(i: Int)(using Raise[WriteFailure]): Unit
+  update def writeLong(l: Long)(using Raise[WriteFailure]): Unit
+  update def writeDouble(d: Double)(using Raise[WriteFailure]): Unit
+  update def writeBigInt(b: BigInt)(using Raise[WriteFailure]): Unit
+  update def writeBigDecimal(b: BigDecimal)(using Raise[WriteFailure]): Unit
 
-  update def writeByte(b: Byte): Unit = writeInt(b.toInt)
+  update def writeByte(b: Byte)(using Raise[WriteFailure]): Unit = writeInt(b.toInt)
 
-  update def writeShort(s: Short): Unit = writeInt(s.toInt)
+  update def writeShort(s: Short)(using Raise[WriteFailure]): Unit = writeInt(s.toInt)
 
-  update def writeChar(c: Char): Unit = writeString(c.toString)
+  update def writeChar(c: Char)(using Raise[WriteFailure]): Unit = writeString(c.toString)
 
-  update def writeFloat(f: Float): Unit = writeDouble(f.toDouble)
+  update def writeFloat(f: Float)(using Raise[WriteFailure]): Unit = writeDouble(f.toDouble)
 
-  update def writeTimestamp(millis: Long): Unit = writeLong(millis)
+  update def writeTimestamp(millis: Long)(using Raise[WriteFailure]): Unit = writeLong(millis)
 
-  update def writeBinary(bytes: Array[Byte]^{}): Unit =
+  update def writeBinary(bytes: Array[Byte]^{})(using Raise[WriteFailure]): Unit =
     writeString(java.util.Base64.getEncoder.nn.encodeToString(bytes).nn)
 
 trait SequentialOutput extends caps.Stateful, caps.ExclusiveCapability:
@@ -48,7 +49,7 @@ trait ListOutput extends SequentialOutput:
   update def writeElement(): Output^{any, this}
 
 trait ObjectOutput extends SequentialOutput:
-  update def writeField(key: String): Output^{any, this}
+  update def writeField(key: String)(using Raise[WriteFailure]): Output^{any, this}
 
 trait OutputAndSimpleOutput extends Output, SimpleOutput:
-  final update def writeSimple(): SimpleOutput^{any, this} = this
+  final update def writeSimple()(using Raise[WriteFailure]): SimpleOutput^{any, this} = this

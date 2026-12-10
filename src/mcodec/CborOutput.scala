@@ -5,6 +5,7 @@ import language.experimental.separationChecking
 import caps.any
 
 import java.io.ByteArrayOutputStream
+import halotukozak.commons.raise.*
 
 private def writeMajor(out: ByteArrayOutputStream^, major: Int, arg: Long): Unit =
   val head = major << 5
@@ -77,32 +78,32 @@ private def fromHalf(h: Int): Float =
 
 final class CborOutput(out: ByteArrayOutputStream^) extends OutputAndSimpleOutput:
 
-  update def writeNull(): Unit = out.write(0xf6)
+  update def writeNull()(using Raise[WriteFailure]): Unit = out.write(0xf6)
 
-  update def writeBoolean(b: Boolean): Unit = out.write(if b then 0xf5 else 0xf4)
+  update def writeBoolean(b: Boolean)(using Raise[WriteFailure]): Unit = out.write(if b then 0xf5 else 0xf4)
 
-  update def writeLong(l: Long): Unit =
+  update def writeLong(l: Long)(using Raise[WriteFailure]): Unit =
     if l >= 0 then writeMajor(out, 0, l)
     else writeMajor(out, 1, -(l + 1))
 
-  update def writeInt(i: Int): Unit = writeLong(i.toLong)
+  update def writeInt(i: Int)(using Raise[WriteFailure]): Unit = writeLong(i.toLong)
 
-  update def writeString(s: String): Unit =
+  update def writeString(s: String)(using Raise[WriteFailure]): Unit =
     val bytes = s.getBytes("UTF-8").nn
     writeMajor(out, 3, bytes.length.toLong)
     out.write(bytes)
 
-  override update def writeBinary(bytes: Array[Byte]^{}): Unit =
+  override update def writeBinary(bytes: Array[Byte]^{})(using Raise[WriteFailure]): Unit =
     writeMajor(out, 2, bytes.length.toLong)
     out.write(bytes)
 
-  update def writeDouble(d: Double): Unit =
+  update def writeDouble(d: Double)(using Raise[WriteFailure]): Unit =
     if d.isNaN then
       out.write(0xf9); out.write(0x7e); out.write(0x00)
     else if java.lang.Double.doubleToRawLongBits(d) == 0L then writeMajor(out, 0, 0L) // +0.0 -> 00
     else encodeFloatShortest(d)
 
-  override update def writeFloat(f: Float): Unit = writeDouble(f.toDouble)
+  override update def writeFloat(f: Float)(using Raise[WriteFailure]): Unit = writeDouble(f.toDouble)
 
   private update def encodeFloatShortest(d: Double): Unit =
     if d.isNaN then
@@ -132,7 +133,7 @@ final class CborOutput(out: ByteArrayOutputStream^) extends OutputAndSimpleOutpu
           out.write(((lb >>> s) & 0xff).toInt)
           s -= 8
 
-  update def writeBigInt(b: BigInt): Unit =
+  update def writeBigInt(b: BigInt)(using Raise[WriteFailure]): Unit =
     if b.isValidLong then writeLong(b.toLong)
     else
       val (tag, n) = if b.signum >= 0 then (0xc2, b) else (0xc3, (-b) - 1)
@@ -142,13 +143,13 @@ final class CborOutput(out: ByteArrayOutputStream^) extends OutputAndSimpleOutpu
       writeMajor(out, 2, trimmed.length.toLong)
       out.write(trimmed.asInstanceOf[Array[Byte]^{}])
 
-  update def writeBigDecimal(b: BigDecimal): Unit =
+  update def writeBigDecimal(b: BigDecimal)(using Raise[WriteFailure]): Unit =
     out.write(0xc4) // tag 4
     out.write(0x82) // array of length 2
     writeLong(-b.scale.toLong) // exponent = -scale
     writeBigInt(BigInt(b.bigDecimal.unscaledValue.nn)) // mantissa
 
-  override update def writeTimestamp(millis: Long): Unit =
+  override update def writeTimestamp(millis: Long)(using Raise[WriteFailure]): Unit =
     out.write(0xc1) // tag 1
     if millis % 1000L == 0 then writeLong(millis / 1000L)
     else
@@ -159,9 +160,9 @@ final class CborOutput(out: ByteArrayOutputStream^) extends OutputAndSimpleOutpu
         out.write(((lb >>> s) & 0xff).toInt)
         s -= 8
 
-  update def writeList(): ListOutput^{any, this} = new CborListOutput(out)
+  update def writeList()(using Raise[WriteFailure]): ListOutput^{any, this} = new CborListOutput(out)
 
-  update def writeObject(): ObjectOutput^{any, this} = new CborObjectOutput(out)
+  update def writeObject()(using Raise[WriteFailure]): ObjectOutput^{any, this} = new CborObjectOutput(out)
 
 final class CborListOutput(out: ByteArrayOutputStream^) extends ListOutput:
   private var declared = -1
@@ -190,7 +191,7 @@ final class CborObjectOutput(out: ByteArrayOutputStream^) extends ObjectOutput:
       if declared >= 0 then writeMajor(out, 5, declared.toLong)
       else out.write(0xbf)
       headerWritten = true
-  update def writeField(key: String): Output^{any, this} =
+  update def writeField(key: String)(using Raise[WriteFailure]): Output^{any, this} =
     ensureHeader()
     new CborOutput(out).writeString(key)
     new CborOutput(out)

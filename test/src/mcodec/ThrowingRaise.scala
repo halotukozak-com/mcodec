@@ -6,3 +6,6 @@ import halotukozak.commons.raise.Raise
 // tests assert. A test that wants the raised value wraps the call in `either(...)`, whose scope takes precedence.
 given throwingRaise: Raise[ReadFailure]:
   def raise(failure: ReadFailure): Nothing = throw failure
+
+given throwingWriteRaise: Raise[WriteFailure]:
+  def raise(failure: WriteFailure): Nothing = throw failure

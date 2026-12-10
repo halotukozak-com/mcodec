@@ -84,7 +84,7 @@ final class ProductCodec[T](
 
   def sizeOf(value: T): Int = writtenFieldCount(value)
 
-  private[mcodec] def writeFieldsOnly(out: ObjectOutput^, value: T): Unit =
+  private[mcodec] def writeFieldsOnly(out: ObjectOutput^, value: T)(using Raise[WriteFailure]): Unit =
     val p = value.asInstanceOf[Product]
     var i = 0
     while i < labels.length do
@@ -97,7 +97,7 @@ final class ProductCodec[T](
       genCodecs(g).write(out.writeField(genLabels(g)), genGetters(g)(value))
       g += 1
 
-  def writeObject(out: ObjectOutput^, value: T): Unit =
+  def writeObject(out: ObjectOutput^, value: T)(using Raise[WriteFailure]): Unit =
     if out.wantsDeclaredSize then out.declareSize(writtenFieldCount(value))
     writeFieldsOnly(out, value)
 
@@ -145,7 +145,7 @@ final class NestedSumCodec[T](
     throw ReadFailure(s"$typeName: duplicate case discriminator names: ${caseNames.mkString(", ")}")
   private lazy val codecs = caseCodecs
   def sizeOf(value: T): Int = 1
-  def writeObject(out: ObjectOutput^, value: T): Unit =
+  def writeObject(out: ObjectOutput^, value: T)(using Raise[WriteFailure]): Unit =
     val idx = ordinalOf(value)
     if out.wantsDeclaredSize then out.declareSize(1)
     codecs(idx).write(out.writeField(caseNames(idx)), value)
@@ -214,7 +214,7 @@ final class FlatSumCodec[T](
 
   def sizeOf(value: T): Int = 1 + bodySize(value)
 
-  def writeObject(out: ObjectOutput^, value: T): Unit =
+  def writeObject(out: ObjectOutput^, value: T)(using Raise[WriteFailure]): Unit =
     val idx = ordinalOf(value)
     val _ = guardChecked
     if out.wantsDeclaredSize then out.declareSize(1 + bodySize(value))
@@ -255,7 +255,7 @@ final class EnumStringCodec[T](
   private lazy val values: Array[Any]^{} = caps.freeze(caseCodecs.map:
     case s: SingletonCodec[?] => s.value
     case _ => throw ReadFailure(s"$typeName: @stringEnum requires every case to be a singleton"))
-  def writeSimple(out: SimpleOutput^, value: T): Unit =
+  def writeSimple(out: SimpleOutput^, value: T)(using Raise[WriteFailure]): Unit =
     out.writeString(caseNames(ordinalOf(value)))
   def readSimple(in: SimpleInput^)(using Raise[ReadFailure]): T =
     val s = in.readString()
@@ -266,9 +266,9 @@ final class EnumStringCodec[T](
 final class SingletonCodec[T](val value: T) extends ObjectCodec[T], SizedCodec[T]:
   private[mcodec] def bodyFieldNames: Array[String]^{} = caps.freeze(Array.empty[String])
   def sizeOf(value: T): Int = 0
-  def writeObject(out: ObjectOutput^, v: T): Unit = ()
+  def writeObject(out: ObjectOutput^, v: T)(using Raise[WriteFailure]): Unit = ()
   def readObject(in: ObjectInput^)(using Raise[ReadFailure]): T = value
 
 final class TransparentCodec[T, E](wrap: E => T, unwrap: T => E, inner: MCodec[E]) extends MCodec[T]:
   def read(in: Input^)(using Raise[ReadFailure]): T = wrap(inner.read(in))
-  def write(out: Output^, v: T): Unit = inner.write(out, unwrap(v))
+  def write(out: Output^, v: T)(using Raise[WriteFailure]): Unit = inner.write(out, unwrap(v))
