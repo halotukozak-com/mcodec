@@ -67,33 +67,33 @@ class JsonReaderTest extends munit.FunSuite:
     val r = new JsonReader("[1,2]")
     val li = new JsonInput(r).readList()
     assert(li.hasNext)
-    li.nextElement().skip()
+    li.withElement(_.skip())
     assert(li.hasNext)
-    assertEquals(li.nextElement().asInstanceOf[JsonInput^].readInt(), 2)
+    assertEquals(li.withElement(_.asInstanceOf[JsonInput^].readInt()), 2)
   }
 
   test("skip nested object keeps cursor synced") {
     val r = new JsonReader("[{\"a\":1,\"b\":[1,2]},7]")
     val li = new JsonInput(r).readList()
     assert(li.hasNext)
-    li.nextElement().skip()
+    li.withElement(_.skip())
     assert(li.hasNext)
-    assertEquals(li.nextElement().asInstanceOf[JsonInput^].readInt(), 7)
+    assertEquals(li.withElement(_.asInstanceOf[JsonInput^].readInt()), 7)
   }
 
   test("skip nested array keeps cursor synced") {
     val r = new JsonReader("[[2,3],4]")
     val li = new JsonInput(r).readList()
     assert(li.hasNext)
-    li.nextElement().skip()
+    li.withElement(_.skip())
     assert(li.hasNext)
-    assertEquals(li.nextElement().asInstanceOf[JsonInput^].readInt(), 4)
+    assertEquals(li.withElement(_.asInstanceOf[JsonInput^].readInt()), 4)
   }
 
   test("list iteration over [1,2,3]") {
     val li = new JsonInput(new JsonReader("[1,2,3]")).readList()
     val b = List.newBuilder[Int]
-    while li.hasNext do b += li.nextElement().asInstanceOf[JsonInput^].readInt()
+    while li.hasNext do b += li.withElement(_.asInstanceOf[JsonInput^].readInt())
     assertEquals(b.result(), List(1, 2, 3))
   }
 
@@ -105,9 +105,7 @@ class JsonReaderTest extends munit.FunSuite:
   test("object iteration over {\"a\":1,\"b\":2}") {
     val oi = new JsonInput(new JsonReader("{\"a\":1,\"b\":2}")).readObject()
     val b = List.newBuilder[(String, Int)]
-    while oi.hasNext do
-      val f = oi.nextField()
-      b += f.fieldName -> f.asInstanceOf[JsonInput^].readInt()
+    while oi.hasNext do b += oi.withField(f => f.fieldName -> f.asInstanceOf[JsonInput^].readInt())
     assertEquals(b.result(), List("a" -> 1, "b" -> 2))
   }
 
@@ -119,12 +117,13 @@ class JsonReaderTest extends munit.FunSuite:
   test("nested: object with a list value") {
     val oi = new JsonInput(new JsonReader("{\"k\":[1,2]}")).readObject()
     assert(oi.hasNext)
-    val f = oi.nextField()
-    assertEquals(f.fieldName, "k")
-    val li = f.readList()
-    val b = List.newBuilder[Int]
-    while li.hasNext do b += li.nextElement().asInstanceOf[JsonInput^].readInt()
-    assertEquals(b.result(), List(1, 2))
+    val read = oi.withField: f =>
+      assertEquals(f.fieldName, "k")
+      val li = f.readList()
+      val b = List.newBuilder[Int]
+      while li.hasNext do b += li.withElement(_.asInstanceOf[JsonInput^].readInt())
+      b.result()
+    assertEquals(read, List(1, 2))
     assertEquals(oi.hasNext, false)
   }
 
@@ -132,20 +131,21 @@ class JsonReaderTest extends munit.FunSuite:
     val r = new JsonReader("[{\"a\":1,\"b\":2,\"c\":3},9]")
     val li = new JsonInput(r).readList()
     assert(li.hasNext)
-    val oi = li.nextElement().readObject()
-    assert(oi.hasNext)
-    val f = oi.nextField()
-    assertEquals(f.fieldName, "a")
-    assertEquals(f.asInstanceOf[JsonInput^].readInt(), 1)
-    oi.skipRemaining()
+    li.withElement: element =>
+      val oi = element.readObject()
+      assert(oi.hasNext)
+      oi.withField: f =>
+        assertEquals(f.fieldName, "a")
+        assertEquals(f.asInstanceOf[JsonInput^].readInt(), 1)
+      oi.skipRemaining()
     assert(li.hasNext)
-    assertEquals(li.nextElement().asInstanceOf[JsonInput^].readInt(), 9)
+    assertEquals(li.withElement(_.asInstanceOf[JsonInput^].readInt()), 9)
   }
 
-  test("getNextNamedField ordered scan") {
+  test("withNamedField ordered scan") {
     val oi = new JsonInput(new JsonReader("{\"a\":1}")).readObject()
     assert(oi.hasNext)
-    val f = oi.getNextNamedField("a")
-    assertEquals(f.fieldName, "a")
-    assertEquals(f.asInstanceOf[JsonInput^].readInt(), 1)
+    oi.withNamedField("a"): f =>
+      assertEquals(f.fieldName, "a")
+      assertEquals(f.asInstanceOf[JsonInput^].readInt(), 1)
   }

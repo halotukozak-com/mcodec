@@ -114,23 +114,18 @@ final class BsonObjectInput(reader: BsonReader^) extends ObjectInput:
       false
     else true
 
-  update def nextField()(using Raise[ReadFailure]): FieldInput^{any, this} =
+  update def withField[R](f: FieldInput^ => R)(using Raise[ReadFailure]): R =
     ensureHeader()
     val tag = reader.u8()
     val name = reader.readCString()
-    new BsonFieldInput(reader, name, tag)
-
-  update def getNextNamedField(name: String)(using Raise[ReadFailure]): FieldInput^{any, this} =
-    val f = nextField()
-    if f.fieldName == name then f
-    else raise(ReadFailure(s"expected field '$name' but got '${f.fieldName}'"))
+    f(new BsonFieldInput(reader, name, tag))
 
 // A BSON array is byte-identical to a document (decimal-string keys "0","1",...); reuse the
 // object reader wholesale and simply discard the (index) names.
 final class BsonListInput(reader: BsonReader^) extends ListInput:
   private val objIn = new BsonObjectInput(reader)
   update def hasNext(using Raise[ReadFailure]): Boolean = objIn.hasNext
-  update def nextElement()(using Raise[ReadFailure]): Input^{any, this} = objIn.nextField()
+  update def withElement[R](f: Input^ => R)(using Raise[ReadFailure]): R = objIn.withField(f)
 
 class BsonValueInput(reader: BsonReader^, tag: Int) extends InputAndSimpleInput, BsonExtInput:
   private def mismatch(expected: String)(using Raise[ReadFailure]): Nothing =

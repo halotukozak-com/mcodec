@@ -32,11 +32,11 @@ trait BsonCodecs:
         var pattern: String | Null = null
         var options: String | Null = null
         while oi.hasNext do
-          val f = oi.nextField()
-          f.fieldName match
-            case "pattern" => pattern = MCodec.read[String](f)
-            case "options" => options = MCodec.read[String](f)
-            case _ => f.skip()
+          oi.withField[Unit]: f =>
+            f.fieldName match
+              case "pattern" => pattern = MCodec.read[String](f)
+              case "options" => options = MCodec.read[String](f)
+              case _ => f.skip()
         (pattern, options) match
           case (p: String, o: String) => BsonRegex(p, o)
           case _ => raise(ReadFailure("BsonRegex requires both 'pattern' and 'options' fields"))
@@ -44,8 +44,8 @@ trait BsonCodecs:
       case b: BsonExtOutput => b.writeRegexValue(v.pattern, v.options)
       case _ =>
         val oo = out.writeObject()
-        MCodec.write(oo.writeField("pattern"), v.pattern)
-        MCodec.write(oo.writeField("options"), v.options)
+        oo.writeField("pattern")(MCodec.write(_, v.pattern))
+        oo.writeField("options")(MCodec.write(_, v.options))
         oo.finish()
 
   given MCodec[JsCode]:

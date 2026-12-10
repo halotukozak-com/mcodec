@@ -64,8 +64,8 @@ class JsonWriterTest extends munit.FunSuite:
   test("list of [1,2]") {
     val s = emit { out =>
       val lo = out.writeList()
-      lo.writeElement().writeSimple().writeInt(1)
-      lo.writeElement().writeSimple().writeInt(2)
+      lo.writeElement(_.writeSimple().writeInt(1))
+      lo.writeElement(_.writeSimple().writeInt(2))
       lo.finish()
     }
     assertEquals(s, "[1,2]")
@@ -82,7 +82,7 @@ class JsonWriterTest extends munit.FunSuite:
   test("object {\"a\":1}") {
     val s = emit { out =>
       val oo = out.writeObject()
-      oo.writeField("a").writeSimple().writeInt(1)
+      oo.writeField("a")(_.writeSimple().writeInt(1))
       oo.finish()
     }
     assertEquals(s, "{\"a\":1}")
@@ -99,7 +99,7 @@ class JsonWriterTest extends munit.FunSuite:
   test("nested object with escaped key") {
     val s = emit { out =>
       val oo = out.writeObject()
-      oo.writeField("a\"b").writeSimple().writeBoolean(true)
+      oo.writeField("a\"b")(_.writeSimple().writeBoolean(true))
       oo.finish()
     }
     assertEquals(s, "{\"a\\\"b\":true}")

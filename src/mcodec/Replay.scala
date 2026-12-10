@@ -34,13 +34,12 @@ object CapturedValue:
         val oi = j.readObject()
         val b = Vector.newBuilder[(String, CapturedValue)]
         while oi.hasNext do
-          val f = oi.nextField()
-          b += (f.fieldName -> capture(f))
+          b += oi.withField(f => f.fieldName -> capture(f))
         CObject(b.result())
       case JsonToken.Arr =>
         val li = j.readList()
         val b = Vector.newBuilder[CapturedValue]
-        while li.hasNext do b += capture(li.nextElement())
+        while li.hasNext do b += li.withElement(capture(_))
         CList(b.result())
       case JsonToken.Str => CString(j.readString())
       case JsonToken.Bool => CBoolean(j.readSimple().readBoolean())
@@ -54,13 +53,12 @@ object CapturedValue:
         val oi = in.readObject()
         val b = Vector.newBuilder[(String, CapturedValue)]
         while oi.hasNext do
-          val f = oi.nextField()
-          b += (f.fieldName -> capture(f))
+          b += oi.withField(f => f.fieldName -> capture(f))
         CObject(b.result())
       case InputKind.List =>
         val li = in.readList()
         val b = Vector.newBuilder[CapturedValue]
-        while li.hasNext do b += capture(li.nextElement())
+        while li.hasNext do b += li.withElement(capture(_))
         CList(b.result())
       case InputKind.String => CString(in.readSimple().readString())
       case InputKind.Boolean => CBoolean(in.readSimple().readBoolean())
@@ -118,24 +116,24 @@ class CapturedInput(value: CapturedValue) extends InputAndSimpleInput:
 final class CapturedListInput(items: Vector[CapturedValue]) extends ListInput:
   private var idx = 0
   update def hasNext(using Raise[ReadFailure]): Boolean = idx < items.length
-  update def nextElement()(using Raise[ReadFailure]): Input^{any, this} =
+  update def withElement[R](f: Input^ => R)(using Raise[ReadFailure]): R =
     val v = items(idx)
     idx += 1
-    new CapturedInput(v)
+    f(new CapturedInput(v))
 
 final class CapturedFieldInput(val fieldName: String, value: CapturedValue) extends CapturedInput(value), FieldInput
 
 final class ReplayObjectInput(fields: Vector[(String, CapturedValue)]) extends ObjectInput:
   private var idx = 0
   update def hasNext(using Raise[ReadFailure]): Boolean = idx < fields.length
-  update def nextField()(using Raise[ReadFailure]): FieldInput^{any, this} =
+  update def withField[R](f: FieldInput^ => R)(using Raise[ReadFailure]): R =
     val (name, v) = fields(idx)
     idx += 1
-    new CapturedFieldInput(name, v)
-  update def getNextNamedField(name: String)(using Raise[ReadFailure]): FieldInput^{any, this} =
+    f(new CapturedFieldInput(name, v))
+  override update def withNamedField[R](name: String)(f: FieldInput^ => R)(using Raise[ReadFailure]): R =
     val found = fields.indexWhere(_._1 == name, idx)
     if found < 0 then
       idx = fields.length
       raise(ReadFailure(s"missing field: $name"))
     idx = found + 1
-    new CapturedFieldInput(name, fields(found)._2)
+    f(new CapturedFieldInput(name, fields(found)._2))

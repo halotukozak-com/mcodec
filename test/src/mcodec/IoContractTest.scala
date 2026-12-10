@@ -21,10 +21,10 @@ class IoContractTest extends munit.FunSuite:
   final case class Pair(a: Int, b: String)
   given pairCodec: MCodec[Pair] = new ObjectCodec[Pair]:
     def writeObject(o: ObjectOutput^, v: Pair)(using Raise[WriteFailure]): Unit =
-      intCodec.write(o.writeField("a"), v.a)
-      stringCodec.write(o.writeField("b"), v.b)
+      o.writeField("a")(intCodec.write(_, v.a))
+      o.writeField("b")(stringCodec.write(_, v.b))
     def readObject(i: ObjectInput^)(using Raise[ReadFailure]): Pair =
-      Pair(intCodec.read(i.getNextNamedField("a")), stringCodec.read(i.getNextNamedField("b")))
+      Pair(i.withNamedField("a")(intCodec.read(_)), i.withNamedField("b")(stringCodec.read(_)))
 
   private def harvest[T: MCodec as codec](v: T): MValue =
     InMemoryBackend.encode(codec.write(_, v))
@@ -40,8 +40,8 @@ class IoContractTest extends munit.FunSuite:
   test("CORE-01: writeList via writeElement produces MList"):
     val encoded = InMemoryBackend.encode: out =>
       val lo = out.writeList()
-      intCodec.write(lo.writeElement(), 1)
-      intCodec.write(lo.writeElement(), 2)
+      lo.writeElement(intCodec.write(_, 1))
+      lo.writeElement(intCodec.write(_, 2))
       lo.finish()
     assertEquals(encoded, MList(Vector(MInt(1), MInt(2))))
 
@@ -53,27 +53,26 @@ class IoContractTest extends munit.FunSuite:
   test("CORE-02: readSimple reads back an int"):
     assertEquals(intCodec.read(InMemoryBackend.input(MInt(9))), 9)
 
-  test("CORE-02: nextElement/hasNext iterate a list"):
+  test("CORE-02: withElement/hasNext iterate a list"):
     val li = InMemoryBackend.input(MList(Vector(MInt(1), MInt(2), MInt(3)))).readList()
     val buf = Vector.newBuilder[Int]
-    while li.hasNext do buf += intCodec.read(li.nextElement())
+    while li.hasNext do buf += li.withElement(intCodec.read(_))
     assertEquals(buf.result(), Vector(1, 2, 3))
 
-  test("CORE-02: nextField iterates object fields in order"):
+  test("CORE-02: withField iterates object fields in order"):
     val oi = InMemoryBackend.input(MObj(Vector("a" -> MInt(1), "b" -> MString("y")))).readObject()
-    val f1 = oi.nextField()
-    assertEquals(f1.fieldName, "a")
-    assertEquals(intCodec.read(f1), 1)
-    val f2 = oi.nextField()
-    assertEquals(f2.fieldName, "b")
-    assertEquals(stringCodec.read(f2), "y")
+    oi.withField: f1 =>
+      assertEquals(f1.fieldName, "a")
+      assertEquals(intCodec.read(f1), 1)
+    oi.withField: f2 =>
+      assertEquals(f2.fieldName, "b")
+      assertEquals(stringCodec.read(f2), "y")
     assert(!oi.hasNext)
 
-  test("CORE-02: peekField finds a field by name, returns None when absent"):
-    val oi = InMemoryBackend.input(MObj(Vector("a" -> MInt(1)))).readObject()
-    assert(oi.peekField("a").isDefined)
-    assertEquals(intCodec.read(oi.peekField("a").get), 1)
-    assertEquals(oi.peekField("missing"), None)
+  test("CORE-02: withNamedField finds a field by name and fails when it is absent"):
+    val oi = InMemoryBackend.input(MObj(Vector("a" -> MInt(1), "b" -> MInt(2)))).readObject()
+    assertEquals(oi.withNamedField("b")(intCodec.read(_)), 2)
+    intercept[ReadFailure](oi.withNamedField("zzz")(intCodec.read(_))): Unit
 
   test("CORE-02: skip over an unknown nested field leaves stream readable (Pitfall B)"):
     val fields = Vector(
@@ -133,5 +132,6 @@ class IoContractTest extends munit.FunSuite:
   test("Pitfall C: omitted field is observably absent, distinct from null"):
     val onlyA = MObj(Vector("a" -> MInt(1)))
     val oi = InMemoryBackend.input(onlyA).readObject()
-    assertEquals(oi.peekField("b"), None)
+    oi.withField(_.skip())
+    assert(!oi.hasNext)
     assert(!InMemoryBackend.input(MObj(Vector("a" -> MInt(1)))).readNull())

@@ -103,15 +103,15 @@ trait StdCodecs extends LowPriorityStdCodecs:
 
   given eitherCodec: [L: MCodec, R: MCodec] => ObjectCodec[Either[L, R]]:
     def writeObject(out: ObjectOutput^, v: Either[L, R])(using Raise[WriteFailure]): Unit = v match
-      case Left(l) => MCodec.write(out.writeField("Left"), l)
-      case Right(r) => MCodec.write(out.writeField("Right"), r)
+      case Left(l) => out.writeField("Left")(MCodec.write(_, l))
+      case Right(r) => out.writeField("Right")(MCodec.write(_, r))
     def readObject(in: ObjectInput^)(using Raise[ReadFailure]): Either[L, R] =
       if !in.hasNext then raise(ReadFailure("expected Left/Right field, got empty object"))
-      val f = in.nextField()
-      f.fieldName match
-        case "Left" => Left(withCase("Left")(MCodec.read[L](f)))
-        case "Right" => Right(withCase("Right")(MCodec.read[R](f)))
-        case other => raise(ReadFailure(s"expected Left/Right, got field: $other"))
+      in.withField[Either[L, R]]: f =>
+        f.fieldName match
+          case "Left" => Left(withCase("Left")(MCodec.read[L](f)))
+          case "Right" => Right(withCase("Right")(MCodec.read[R](f)))
+          case other => raise(ReadFailure(s"expected Left/Right, got field: $other"))
 
   inline given tupleCodec: [T <: Tuple] => TupleCodec[T] =
     TupleCodec(compiletime.summonAll[Tuple.Map[T, MCodec]].toList.asInstanceOf[List[MCodec[Any]]])
@@ -120,25 +120,26 @@ trait StdCodecs extends LowPriorityStdCodecs:
     def writeList(out: ListOutput^, value: T)(using Raise[WriteFailure]): Unit =
       if out.wantsDeclaredSize then out.declareSize(codecs.size)
       val it = value.productIterator
-      codecs.foreach(c => c.write(out.writeElement(), it.next()))
+      codecs.foreach(c => out.writeElement(c.write(_, it.next())))
     def readList(in: ListInput^)(using Raise[ReadFailure]): T =
       var idx = 0
       val elems = codecs.map: c =>
         if !in.hasNext then raise(ReadFailure("expected tuple element"))
-        val r = withIndex(idx)(c.read(in.nextElement()))
+        val at = idx
         idx += 1
-        r
+        in.withElement(element => withIndex(at)(c.read(element)))
       Tuple.fromArray(elems.toArray[Any]).asInstanceOf[T]
 
   private class CollectionCodec[C[X] <: Iterable[X], T: MCodec](using fac: Factory[T, C[T]]) extends ListCodec[C[T]]:
     def writeList(out: ListOutput^, value: C[T])(using Raise[WriteFailure]): Unit =
       if out.wantsDeclaredSize then out.declareSize(value.size)
-      value.foreach(MCodec.write(out.writeElement(), _))
+      value.foreach(element => out.writeElement(MCodec.write(_, element)))
     def readList(in: ListInput^)(using Raise[ReadFailure]): C[T] =
       val b = fac.newBuilder
       var idx = 0
       while in.hasNext do
-        b += withIndex(idx)(MCodec.read[T](in.nextElement()))
+        val at = idx
+        b += in.withElement(element => withIndex(at)(MCodec.read[T](element)))
         idx += 1
       b.result()
 
@@ -154,13 +155,15 @@ trait StdCodecs extends LowPriorityStdCodecs:
       if out.wantsDeclaredSize then out.declareSize(value.length)
       var i = 0
       while i < value.length do
-        MCodec.write(out.writeElement(), value(i))
+        val element = value(i)
+        out.writeElement(MCodec.write(_, element))
         i += 1
     def readList(in: ListInput^)(using Raise[ReadFailure]): Array[T]^{} =
       val b = Vector.newBuilder[T]
       var idx = 0
       while in.hasNext do
-        b += withIndex(idx)(MCodec.read[T](in.nextElement()))
+        val at = idx
+        b += in.withElement(element => withIndex(at)(MCodec.read[T](element)))
         idx += 1
       caps.freeze(b.result().toArray)
 
@@ -168,33 +171,34 @@ trait StdCodecs extends LowPriorityStdCodecs:
     def writeObject(out: ObjectOutput^, m: Map[K, V])(using Raise[WriteFailure]): Unit =
       if out.wantsDeclaredSize then out.declareSize(m.size)
       m.foreach: (key, value) =>
-        MCodec.write(out.writeField(keyCodec.writeKey(key)), value)
+        out.writeField(keyCodec.writeKey(key))(MCodec.write(_, value))
     def readObject(in: ObjectInput^)(using Raise[ReadFailure]): Map[K, V] =
       val b = Map.newBuilder[K, V]
-      while in.hasNext do
-        val f = in.nextField()
-        b += keyCodec.readKey(f.fieldName) -> withKey(f.fieldName)(MCodec.read[V](f))
+      while in.hasNext do b += in.withField(f => keyCodec.readKey(f.fieldName) -> withKey(f.fieldName)(MCodec.read[V](f)))
       b.result()
 
   protected class PairsMapCodec[K: MCodec, V: MCodec] extends ListCodec[Map[K, V]]:
     def writeList(out: ListOutput^, m: Map[K, V])(using Raise[WriteFailure]): Unit =
       if out.wantsDeclaredSize then out.declareSize(m.size)
       m.foreach: (key, value) =>
-        val pair = out.writeElement().writeList()
-        MCodec.write(pair.writeElement(), key)
-        MCodec.write(pair.writeElement(), value)
-        pair.finish()
+        out.writeElement: element =>
+          val pair = element.writeList()
+          pair.writeElement(MCodec.write(_, key))
+          pair.writeElement(MCodec.write(_, value))
+          pair.finish()
     def readList(in: ListInput^)(using Raise[ReadFailure]): Map[K, V] =
       val b = Map.newBuilder[K, V]
       var entryIdx = 0
       while in.hasNext do
-        val pair = in.nextElement().readList()
-        if !pair.hasNext then raise(ReadFailure("expected map entry key"))
-        val key = withIndex(entryIdx)(MCodec.read[K](pair.nextElement()))
-        if !pair.hasNext then raise(ReadFailure("expected map entry value"))
-        val value = withIndex(entryIdx)(MCodec.read[V](pair.nextElement()))
-        pair.skipRemaining()
-        b += key -> value
+        val at = entryIdx
+        b += in.withElement: element =>
+          val pair = element.readList()
+          if !pair.hasNext then raise(ReadFailure("expected map entry key"))
+          val key = pair.withElement(k => withIndex(at)(MCodec.read[K](k)))
+          if !pair.hasNext then raise(ReadFailure("expected map entry value"))
+          val value = pair.withElement(v => withIndex(at)(MCodec.read[V](v)))
+          pair.skipRemaining()
+          key -> value
         entryIdx += 1
       b.result()
 
