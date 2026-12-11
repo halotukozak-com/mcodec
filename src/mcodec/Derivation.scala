@@ -10,6 +10,7 @@ import halotukozak.commons.*
 import scala.annotation.publicInBinary
 import scala.quoted.*
 import Derivation.frozen
+import halotukozak.commons.raise.{Raise, raise}
 
 /** The type of a branch whose type constructor is forgotten: only `isFailed` and `empty` are used, on erased values. */
 private[mcodec] type AnyBranch = SingletonBranch[[X] =>> Any]
@@ -149,9 +150,9 @@ final class EnumKeyCodec[T](
   ordinal: T -> Int,
 ) extends MKeyCodec[T]:
   def writeKey(key: T): String = caseNames(ordinal(key))
-  def readKey(name: String): T =
+  def readKey(name: String)(using Raise[ReadFailure]): T =
     val idx = caseNames.indexOf(name)
-    if idx < 0 then throw ReadFailure(s"unknown case: $name")
+    if idx < 0 then raise(ReadFailure(s"unknown case: $name"))
     else values(idx).asInstanceOf[T]
 
 object Derivation:

@@ -11,8 +11,7 @@ really an `Int`. Build their `MCodec` from that one instead of deriving.
 ## `transformed` — map an existing codec
 
 `transformed` turns an `MCodec[T]` into an `MCodec[U]` given both directions of the conversion. The arguments are
-read-first and curried. A `NonFatal` throw from `onRead` surfaces as a `ReadFailure`, from `onWrite` as a
-`WriteFailure`, so it also suits conversions that can fail, such as parsing or validation:
+read-first and curried:
 
 ```scala
 import halotukozak.mcodec.*
@@ -22,6 +21,22 @@ given MCodec[Email] = MCodec[String].transformed[Email](identity)(identity)
 
 case class UserId(value: Int)
 given MCodec[UserId] = MCodec[Int].transformed(UserId(_))(_.value)
+```
+
+`onRead` may reject a value by raising a `ReadFailure` with `raise` or `ensure` from
+[commons](https://github.com/halotukozak-com/commons). A non-fatal exception thrown by `onRead` becomes a
+`ReadFailure`, and one thrown by `onWrite` a `WriteFailure`:
+
+```scala
+import halotukozak.mcodec.*
+import halotukozak.commons.raise.*
+
+final case class Address(value: String)
+
+given MCodec[Address] = MCodec[String].transformed[Address](s =>
+  ensure(s.contains('@'))(ReadFailure("not an address: " + s))
+  Address(s),
+)(_.value)
 ```
 
 ## `nullable` — allow an explicit `null`
@@ -52,15 +67,17 @@ given exprCodec: MCodec[Expr] = MCodec.makeLazy(MCodec.derived[Expr])
 
 ## Writing a codec by hand
 
-Implement `MCodec` against the raw `Input` / `Output`:
+Implement `MCodec` against the raw `Input` / `Output`. Reading takes a `Raise[ReadFailure]`: a failure is raised into
+the caller's scope instead of thrown:
 
 ```scala
 import halotukozak.mcodec.*
+import halotukozak.commons.raise.*
 
 final case class Wrap(n: Int)
 
 given MCodec[Wrap]:
-  def read(in: Input): Wrap = Wrap(MCodec.read[Int](in))
+  def read(in: Input)(using Raise[ReadFailure]): Wrap = Wrap(MCodec.read[Int](in))
   def write(out: Output, w: Wrap): Unit = MCodec.write(out, w.n)
 ```
 

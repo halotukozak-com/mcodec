@@ -7,48 +7,31 @@ import java.lang as jl
 import java.math as jm
 import java.util as ju
 import scala.jdk.CollectionConverters.*
+import halotukozak.commons.raise.*
 
 trait JavaCodecs:
   this: MCodec.type =>
 
-  private def boxed[B](r: SimpleInput^ => B, w: (SimpleOutput^, B) => Unit): MCodec[B | Null]^{r, w} =
-    val codec = new SimpleCodec[B]:
-      def readSimple(in: SimpleInput^): B = r(in)
-      def writeSimple(out: SimpleOutput^, v: B): Unit = w(out, v)
-    codec.nullable
-
   given jBooleanCodec: MCodec[jl.Boolean | Null] =
-    boxed(
-      in => jl.Boolean.valueOf(in.readBoolean()),
-      (out, v: jl.Boolean) => out.writeBoolean(v.booleanValue),
-    )
+    booleanCodec.transformed[jl.Boolean](jl.Boolean.valueOf(_))(_.booleanValue).nullable
   given jCharacterCodec: MCodec[jl.Character | Null] =
-    boxed(
-      in => jl.Character.valueOf(in.readChar()),
-      (out, v: jl.Character) => out.writeChar(v.charValue),
-    )
+    charCodec.transformed[jl.Character](jl.Character.valueOf(_))(_.charValue).nullable
   given jByteCodec: MCodec[jl.Byte | Null] =
-    boxed(in => jl.Byte.valueOf(in.readByte()), (out, v: jl.Byte) => out.writeByte(v.byteValue))
+    byteCodec.transformed[jl.Byte](jl.Byte.valueOf(_))(_.byteValue).nullable
   given jShortCodec: MCodec[jl.Short | Null] =
-    boxed(in => jl.Short.valueOf(in.readShort()), (out, v: jl.Short) => out.writeShort(v.shortValue))
+    shortCodec.transformed[jl.Short](jl.Short.valueOf(_))(_.shortValue).nullable
   given jIntegerCodec: MCodec[jl.Integer | Null] =
-    boxed(in => jl.Integer.valueOf(in.readInt()), (out, v: jl.Integer) => out.writeInt(v.intValue))
+    intCodec.transformed[jl.Integer](jl.Integer.valueOf(_))(_.intValue).nullable
   given jLongCodec: MCodec[jl.Long | Null] =
-    boxed(in => jl.Long.valueOf(in.readLong()), (out, v: jl.Long) => out.writeLong(v.longValue))
+    longCodec.transformed[jl.Long](jl.Long.valueOf(_))(_.longValue).nullable
   given jFloatCodec: MCodec[jl.Float | Null] =
-    boxed(in => jl.Float.valueOf(in.readFloat()), (out, v: jl.Float) => out.writeFloat(v.floatValue))
+    floatCodec.transformed[jl.Float](jl.Float.valueOf(_))(_.floatValue).nullable
   given jDoubleCodec: MCodec[jl.Double | Null] =
-    boxed(
-      in => jl.Double.valueOf(in.readDouble()),
-      (out, v: jl.Double) => out.writeDouble(v.doubleValue),
-    )
+    doubleCodec.transformed[jl.Double](jl.Double.valueOf(_))(_.doubleValue).nullable
   given jBigIntegerCodec: MCodec[jm.BigInteger | Null] =
-    boxed(in => in.readBigInt().bigInteger, (out, v: jm.BigInteger) => out.writeBigInt(BigInt(v)))
+    bigIntCodec.transformed[jm.BigInteger](_.bigInteger)(BigInt(_)).nullable
   given jBigDecimalCodec: MCodec[jm.BigDecimal | Null] =
-    boxed(
-      in => in.readBigDecimal().bigDecimal,
-      (out, v: jm.BigDecimal) => out.writeBigDecimal(BigDecimal(v)),
-    )
+    bigDecimalCodec.transformed[jm.BigDecimal](_.bigDecimal)(BigDecimal(_)).nullable
 
   trait JFactory[A, C]:
     def newBuilder: JBuilder[A, C]
@@ -90,11 +73,11 @@ trait JavaCodecs:
   given jCollectionCodec: [A: MCodec, C <: ju.Collection[A]] => (fac: JFactory[A, C]) => ListCodec[C]:
     def writeList(out: ListOutput^, value: C): Unit =
       value.asScala.foreach(MCodec.write(out.writeElement(), _))
-    def readList(in: ListInput^): C =
+    def readList(in: ListInput^)(using Raise[ReadFailure]): C =
       val b = fac.newBuilder
       var idx = 0
       while in.hasNext do
-        b.add(withSegment(PathSegment.Index(idx))(MCodec.read[A](in.nextElement())))
+        b.add(withIndex(idx)(MCodec.read[A](in.nextElement())))
         idx += 1
       b.result()
 
@@ -126,9 +109,9 @@ trait JavaCodecs:
   given jMapCodec: [K: MKeyCodec as kc, V: MCodec, M <: ju.Map[K, V]] => (fac: JMapFactory[K, V, M]) => ObjectCodec[M]:
     def writeObject(out: ObjectOutput^, m: M): Unit =
       m.asScala.foreach((k, v) => MCodec.write(out.writeField(kc.writeKey(k)), v))
-    def readObject(in: ObjectInput^): M =
+    def readObject(in: ObjectInput^)(using Raise[ReadFailure]): M =
       val b = fac.newBuilder
       while in.hasNext do
         val f = in.nextField()
-        b.put(kc.readKey(f.fieldName), withSegment(PathSegment.Key(f.fieldName))(MCodec.read[V](f)))
+        b.put(kc.readKey(f.fieldName), withKey(f.fieldName)(MCodec.read[V](f)))
       b.result()

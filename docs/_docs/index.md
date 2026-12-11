@@ -57,11 +57,12 @@ Derive an `MCodec` for a case class and round-trip it through JSON.
 
 ```scala
 import halotukozak.mcodec.*
+import halotukozak.commons.raise.*
 
 case class User(name: String, age: Int) derives MCodec
 
 val json = Json.write(User("Alice", 30)) // {"name":"Alice","age":30}
-val user = Json.read[User](json) // User("Alice", 30)
+val user = either(Json.read[User](json)) // Right(User("Alice", 30))
 ```
 
 Rename fields and ADT cases on the wire with `@name`:

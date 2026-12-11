@@ -2,6 +2,7 @@ package halotukozak.mcodec
 
 import language.experimental.captureChecking
 import language.experimental.separationChecking
+import halotukozak.commons.raise.*
 
 /** A 12-byte MongoDB ObjectId. BSON-native (type 0x07); falls back to a 24-char hex string elsewhere. */
 final class ObjectId private (val bytes: Array[Byte]^{}) extends AnyVal:
@@ -20,14 +21,14 @@ object ObjectId:
     require(bytes.length == 12, s"ObjectId must be exactly 12 bytes, got ${bytes.length}")
     new ObjectId(bytes.asInstanceOf[Array[Byte]^{}])
 
-  def fromHex(hex: String): ObjectId =
-    if hex.length != 24 then throw ReadFailure(s"ObjectId hex string must be 24 chars, got ${hex.length}")
+  def fromHex(hex: String)(using Raise[ReadFailure]): ObjectId =
+    if hex.length != 24 then raise(ReadFailure(s"ObjectId hex string must be 24 chars, got ${hex.length}"))
     val bytes = new Array[Byte](12)
     var i = 0
     while i < 12 do
       bytes(i) =
         try Integer.parseInt(hex.substring(i * 2, i * 2 + 2), 16).toByte
-        catch case e: NumberFormatException => throw ReadFailure(s"invalid ObjectId hex string: $hex", e)
+        catch case e: NumberFormatException => raise(ReadFailure(s"invalid ObjectId hex string: $hex", e))
       i += 1
     new ObjectId(bytes.asInstanceOf[Array[Byte]^{}])
 

@@ -3,6 +3,8 @@ package halotukozak.mcodec
 import language.experimental.captureChecking
 import language.experimental.separationChecking
 
+import halotukozak.commons.raise.*
+
 enum PathSegment:
   case Field(name: String)
   case Index(i: Int)
@@ -205,9 +207,38 @@ final class MapFieldReadFailed private[mcodec] (
   ): ReadFailure =
     new MapFieldReadFailed(reason, path, rootType, cause)
 
-inline def withSegment[A](inline seg: PathSegment)(inline body: A): A =
-  try body
-  catch case rf: ReadFailure => throw rf.prepend(seg)
+/**
+ * Adds a path segment to every failure raised while reading inside it. One small object per call and no segment built
+ * until something is actually raised, because this runs for every field and every list element.
+ */
+private sealed abstract class SegmentRaise(outer: Raise[ReadFailure]) extends Raise[ReadFailure]:
+  protected def segment: PathSegment
+  final def raise(failure: ReadFailure): Nothing = outer.raise(failure.prepend(segment))
+
+private final class FieldRaise(outer: Raise[ReadFailure], name: String) extends SegmentRaise(outer):
+  protected def segment: PathSegment = PathSegment.Field(name)
+
+private final class IndexRaise(outer: Raise[ReadFailure], index: Int) extends SegmentRaise(outer):
+  protected def segment: PathSegment = PathSegment.Index(index)
+
+private final class KeyRaise(outer: Raise[ReadFailure], key: String) extends SegmentRaise(outer):
+  protected def segment: PathSegment = PathSegment.Key(key)
+
+private final class CaseRaise(outer: Raise[ReadFailure], name: String) extends SegmentRaise(outer):
+  protected def segment: PathSegment = PathSegment.Case(name)
+
+inline def withField[A](inline name: String)(inline body: Raise[ReadFailure] ?=> A)(using outer: Raise[ReadFailure])
+  : A =
+  body(using new FieldRaise(outer, name))
+
+inline def withIndex[A](inline index: Int)(inline body: Raise[ReadFailure] ?=> A)(using outer: Raise[ReadFailure]): A =
+  body(using new IndexRaise(outer, index))
+
+inline def withKey[A](inline key: String)(inline body: Raise[ReadFailure] ?=> A)(using outer: Raise[ReadFailure]): A =
+  body(using new KeyRaise(outer, key))
+
+inline def withCase[A](inline name: String)(inline body: Raise[ReadFailure] ?=> A)(using outer: Raise[ReadFailure]): A =
+  body(using new CaseRaise(outer, name))
 
 class WriteFailure(msg: String, cause: Throwable | Null) extends RuntimeException(msg, cause):
   def this(msg: String) = this(msg, null)

@@ -6,15 +6,16 @@ import language.experimental.captureChecking
 // https://github.com/halotukozak-com/mcodec/issues/182
 
 import MValue.*
+import halotukozak.commons.raise.*
 
 class IoContractTest extends munit.FunSuite:
 
   given intCodec: MCodec[Int] = new SimpleCodec[Int]:
-    def readSimple(in: SimpleInput^): Int = in.readInt()
+    def readSimple(in: SimpleInput^)(using Raise[ReadFailure]): Int = in.readInt()
     def writeSimple(out: SimpleOutput^, v: Int): Unit = out.writeInt(v)
 
   given stringCodec: MCodec[String] = new SimpleCodec[String]:
-    def readSimple(in: SimpleInput^): String = in.readString()
+    def readSimple(in: SimpleInput^)(using Raise[ReadFailure]): String = in.readString()
     def writeSimple(out: SimpleOutput^, v: String): Unit = out.writeString(v)
 
   final case class Pair(a: Int, b: String)
@@ -22,7 +23,7 @@ class IoContractTest extends munit.FunSuite:
     def writeObject(o: ObjectOutput^, v: Pair): Unit =
       intCodec.write(o.writeField("a"), v.a)
       stringCodec.write(o.writeField("b"), v.b)
-    def readObject(i: ObjectInput^): Pair =
+    def readObject(i: ObjectInput^)(using Raise[ReadFailure]): Pair =
       Pair(intCodec.read(i.getNextNamedField("a")), stringCodec.read(i.getNextNamedField("b")))
 
   private def harvest[T: MCodec as codec](v: T): MValue =
@@ -107,7 +108,7 @@ class IoContractTest extends munit.FunSuite:
 
   test("ERR-01: a failing write throws WriteFailure"):
     val boom = new SimpleCodec[Int]:
-      def readSimple(in: SimpleInput^): Int = in.readInt()
+      def readSimple(in: SimpleInput^)(using Raise[ReadFailure]): Int = in.readInt()
       def writeSimple(out: SimpleOutput^, v: Int): Unit = throw WriteFailure("boom")
     intercept[WriteFailure](InMemoryBackend.encode(boom.write(_, 1)))
 

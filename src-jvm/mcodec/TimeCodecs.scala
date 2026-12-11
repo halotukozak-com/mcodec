@@ -5,15 +5,16 @@ import language.experimental.separationChecking
 
 import java.time as jt
 import java.time.format.DateTimeParseException
+import halotukozak.commons.raise.*
 
 // JVM-only, like jEnumCodec: Scala.js has no java.time without an extra library, and a given that mentions it would
 // break the link step of every JS user. Each type is written as its ISO-8601 string (`toString`) and read with the
 // type's own `parse`.
 private def iso[T](typeName: String)(parse: String -> T): SimpleCodec[T] = new SimpleCodec[T]:
-  def readSimple(in: SimpleInput^): T =
+  def readSimple(in: SimpleInput^)(using Raise[ReadFailure]): T =
     val text = in.readString()
     try parse(text)
-    catch case e: DateTimeParseException => throw ReadFailure(s"invalid $typeName: $text", e)
+    catch case e: DateTimeParseException => raise(ReadFailure(s"invalid $typeName: $text", e))
   def writeSimple(out: SimpleOutput^, v: T): Unit = out.writeString(v.toString)
 
 given instantCodec: SimpleCodec[jt.Instant] = iso("Instant")(jt.Instant.parse(_).nn)

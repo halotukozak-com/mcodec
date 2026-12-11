@@ -3,28 +3,29 @@ package halotukozak.mcodec
 import language.experimental.captureChecking
 import language.experimental.separationChecking
 import caps.any
+import halotukozak.commons.raise.*
 
 
 final class CborReader(bytes: Array[Byte]^{}) extends caps.Mutable:
   private var pos = 0
 
-  private[mcodec] update def u8(): Int =
-    if pos >= bytes.length then throw ReadFailure("unexpected end of input")
+  private[mcodec] update def u8()(using Raise[ReadFailure]): Int =
+    if pos >= bytes.length then raise(ReadFailure("unexpected end of input"))
     val b = bytes(pos) & 0xff
     pos += 1
     b
 
-  private[mcodec] def peekU8(): Int =
-    if pos >= bytes.length then throw ReadFailure("unexpected end of input")
+  private[mcodec] def peekU8()(using Raise[ReadFailure]): Int =
+    if pos >= bytes.length then raise(ReadFailure("unexpected end of input"))
     bytes(pos) & 0xff
 
-  private[mcodec] update def readInitial(): (Int, Int) =
+  private[mcodec] update def readInitial()(using Raise[ReadFailure]): (Int, Int) =
     val b = u8()
     (b >> 5, b & 0x1f)
 
   // Decode the argument from the low-5-bits of an initial byte. Returns -1L as an
   // indefinite-length sentinel (addInfo == 31). Big-endian, masked per byte.
-  private[mcodec] update def readArg(addInfo: Int): Long =
+  private[mcodec] update def readArg(addInfo: Int)(using Raise[ReadFailure]): Long =
     if addInfo < 24 then addInfo.toLong
     else if addInfo == 31 then -1L
     else
@@ -37,46 +38,46 @@ final class CborReader(bytes: Array[Byte]^{}) extends caps.Mutable:
       acc
 
   // A definite length read from an argument, rejected rather than narrowed when it doesn't fit an Int.
-  private[mcodec] update def readLength(addInfo: Int): Int =
+  private[mcodec] update def readLength(addInfo: Int)(using Raise[ReadFailure]): Int =
     val n = readArg(addInfo)
-    if n < 0L || n > Int.MaxValue then throw ReadFailure(s"invalid length: $n")
+    if n < 0L || n > Int.MaxValue then raise(ReadFailure(s"invalid length: $n"))
     n.toInt
 
-  private[mcodec] update def skipArg(addInfo: Int): Unit =
+  private[mcodec] update def skipArg(addInfo: Int)(using Raise[ReadFailure]): Unit =
     if addInfo >= 24 && addInfo != 31 then skip(argLength(addInfo))
 
   // Bytes following the initial byte that hold the argument, for addInfo 24-27.
-  private def argLength(addInfo: Int): Int = addInfo match
+  private def argLength(addInfo: Int)(using Raise[ReadFailure]): Int = addInfo match
     case 24 => 1
     case 25 => 2
     case 26 => 4
     case 27 => 8
-    case other => throw ReadFailure(s"invalid additional info: $other")
+    case other => raise(ReadFailure(s"invalid additional info: $other"))
 
-  private[mcodec] update def skip(n: Int): Unit =
+  private[mcodec] update def skip(n: Int)(using Raise[ReadFailure]): Unit =
     // compared as `n > bytes.length - pos` so a huge declared length can't overflow past the check
-    if n < 0 || n > bytes.length - pos then throw ReadFailure("unexpected end of input")
+    if n < 0 || n > bytes.length - pos then raise(ReadFailure("unexpected end of input"))
     pos += n
 
-  private[mcodec] update def readBytes(n: Int): Array[Byte]^{} =
-    if pos + n > bytes.length then throw ReadFailure("unexpected end of input")
+  private[mcodec] update def readBytes(n: Int)(using Raise[ReadFailure]): Array[Byte]^{} =
+    if pos + n > bytes.length then raise(ReadFailure("unexpected end of input"))
     val out = new Array[Byte](n)
     System.arraycopy(bytes, pos, out, 0, n)
     pos += n
     caps.freeze(out)
 
-  private[mcodec] def finishTopLevel(): Unit =
-    if pos < bytes.length then throw ReadFailure("trailing data after top-level value")
+  private[mcodec] def finishTopLevel()(using Raise[ReadFailure]): Unit =
+    if pos < bytes.length then raise(ReadFailure("trailing data after top-level value"))
 
 class CborInput(reader: CborReader^) extends InputAndSimpleInput:
 
-  update def readNull(): Boolean =
+  update def readNull()(using Raise[ReadFailure]): Boolean =
     if reader.peekU8() == 0xf6 then
       reader.skip(1)
       true
     else false
 
-  override update def peekKind(): InputKind =
+  override update def peekKind()(using Raise[ReadFailure]): InputKind =
     val b = reader.peekU8()
     b match
       case 0xf6 => InputKind.Null
@@ -95,39 +96,39 @@ class CborInput(reader: CborReader^) extends InputAndSimpleInput:
           // major 6 (tags) wrap numeric/binary values (bignum 2/3, bigdecimal 4, timestamp 1);
           // no tagged value appears in a flat-sum body in the suite, classify as Number.
           case 6 => InputKind.Number
-          case _ => throw ReadFailure(s"unexpected initial byte for peekKind: $b")
+          case _ => raise(ReadFailure(s"unexpected initial byte for peekKind: $b"))
 
-  update def readLong(): Long =
+  update def readLong()(using Raise[ReadFailure]): Long =
     val (major, addInfo) = reader.readInitial()
     major match
       case 0 => reader.readArg(addInfo)
       case 1 => -1L - reader.readArg(addInfo)
-      case _ => throw ReadFailure(s"expected integer, got major type $major")
+      case _ => raise(ReadFailure(s"expected integer, got major type $major"))
 
-  update def readInt(): Int =
+  update def readInt()(using Raise[ReadFailure]): Int =
     val l = readLong()
     if l >= Int.MinValue.toLong && l <= Int.MaxValue.toLong then l.toInt
-    else throw ReadFailure(s"Long out of Int range: $l")
+    else raise(ReadFailure(s"Long out of Int range: $l"))
 
-  update def readBoolean(): Boolean =
+  update def readBoolean()(using Raise[ReadFailure]): Boolean =
     reader.u8() match
       case 0xf5 => true
       case 0xf4 => false
-      case other => throw ReadFailure(s"expected boolean, got byte $other")
+      case other => raise(ReadFailure(s"expected boolean, got byte $other"))
 
-  update def readString(): String =
+  update def readString()(using Raise[ReadFailure]): String =
     val (major, addInfo) = reader.readInitial()
-    if major != 3 then throw ReadFailure(s"expected text string, got major type $major")
+    if major != 3 then raise(ReadFailure(s"expected text string, got major type $major"))
     new String(readChunkedOrDefinite(addInfo, 3), "UTF-8")
 
-  override update def readBinary(): Array[Byte]^{} =
+  override update def readBinary()(using Raise[ReadFailure]): Array[Byte]^{} =
     val (major, addInfo) = reader.readInitial()
-    if major != 2 then throw ReadFailure(s"expected byte string, got major type $major")
+    if major != 2 then raise(ReadFailure(s"expected byte string, got major type $major"))
     readChunkedOrDefinite(addInfo, 2)
 
   // Reads a (text or byte) string body, supporting both definite length and the
   // indefinite/chunked form (addInfo == 31, chunks terminated by 0xFF break).
-  private update def readChunkedOrDefinite(addInfo: Int, major: Int): Array[Byte]^{} =
+  private update def readChunkedOrDefinite(addInfo: Int, major: Int)(using Raise[ReadFailure]): Array[Byte]^{} =
     if addInfo == 31 then
       val acc = new java.io.ByteArrayOutputStream
       var done = false
@@ -137,29 +138,29 @@ class CborInput(reader: CborReader^) extends InputAndSimpleInput:
           done = true
         else
           val (cm, ca) = reader.readInitial()
-          if cm != major then throw ReadFailure(s"expected chunk of major $major, got $cm")
+          if cm != major then raise(ReadFailure(s"expected chunk of major $major, got $cm"))
           val len = reader.readArg(ca)
           acc.write(reader.readBytes(len.toInt))
       acc.toByteArray.nn
     else reader.readBytes(reader.readArg(addInfo).toInt)
 
-  update def readDouble(): Double =
+  update def readDouble()(using Raise[ReadFailure]): Double =
     val (major, addInfo) = reader.readInitial()
     major match
       case 0 => reader.readArg(addInfo).toDouble
       case 1 => (-1L - reader.readArg(addInfo)).toDouble
       case 7 => readFloatBits(addInfo)
-      case _ => throw ReadFailure(s"expected float, got major type $major")
+      case _ => raise(ReadFailure(s"expected float, got major type $major"))
 
-  override update def readFloat(): Float =
+  override update def readFloat()(using Raise[ReadFailure]): Float =
     val (major, addInfo) = reader.readInitial()
     major match
       case 0 => reader.readArg(addInfo).toFloat
       case 1 => (-1L - reader.readArg(addInfo)).toFloat
       case 7 => readFloatBits(addInfo).toFloat
-      case _ => throw ReadFailure(s"expected float, got major type $major")
+      case _ => raise(ReadFailure(s"expected float, got major type $major"))
 
-  private update def readFloatBits(addInfo: Int): Double =
+  private update def readFloatBits(addInfo: Int)(using Raise[ReadFailure]): Double =
     addInfo match
       case 25 =>
         val h = ((reader.u8() << 8) | reader.u8()) & 0xffff
@@ -178,9 +179,9 @@ class CborInput(reader: CborReader^) extends InputAndSimpleInput:
           lb = (lb << 8) | reader.u8().toLong
           k += 1
         java.lang.Double.longBitsToDouble(lb)
-      case other => throw ReadFailure(s"invalid float additional info: $other")
+      case other => raise(ReadFailure(s"invalid float additional info: $other"))
 
-  update def readBigInt(): BigInt =
+  update def readBigInt()(using Raise[ReadFailure]): BigInt =
     val b = reader.peekU8()
     val major = b >> 5
     major match
@@ -193,33 +194,33 @@ class CborInput(reader: CborReader^) extends InputAndSimpleInput:
         tag match
           case 2 => n
           case 3 => -(n + 1)
-          case other => throw ReadFailure(s"expected bignum tag 2/3, got $other")
-      case _ => throw ReadFailure(s"expected bignum, got major type $major")
+          case other => raise(ReadFailure(s"expected bignum tag 2/3, got $other"))
+      case _ => raise(ReadFailure(s"expected bignum, got major type $major"))
 
-  update def readBigDecimal(): BigDecimal =
+  update def readBigDecimal()(using Raise[ReadFailure]): BigDecimal =
     val b = reader.peekU8()
     if (b >> 5) == 6 then
       val (_, tagInfo) = reader.readInitial()
       val tag = reader.readArg(tagInfo)
-      if tag != 4 then throw ReadFailure(s"expected bigdecimal tag 4, got $tag")
+      if tag != 4 then raise(ReadFailure(s"expected bigdecimal tag 4, got $tag"))
       val (am, aa) = reader.readInitial()
-      if am != 4 || reader.readArg(aa) != 2L then throw ReadFailure("expected [exponent, mantissa] array")
+      if am != 4 || reader.readArg(aa) != 2L then raise(ReadFailure("expected [exponent, mantissa] array"))
       val exponent = readLong()
       val mantissa = readBigInt()
       BigDecimal(new java.math.BigDecimal(mantissa.bigInteger, -exponent.toInt))
     else if (b >> 5) == 7 then BigDecimal(readDouble())
     else BigDecimal(readLong())
 
-  override update def readTimestamp(): Long =
+  override update def readTimestamp()(using Raise[ReadFailure]): Long =
     val (major, addInfo) = reader.readInitial()
-    if major != 6 then throw ReadFailure(s"expected timestamp tag, got major type $major")
+    if major != 6 then raise(ReadFailure(s"expected timestamp tag, got major type $major"))
     val tag = reader.readArg(addInfo)
-    if tag != 1 then throw ReadFailure(s"expected timestamp tag 1, got $tag")
+    if tag != 1 then raise(ReadFailure(s"expected timestamp tag 1, got $tag"))
     val b = reader.peekU8()
     if (b >> 5) == 7 then (readDouble() * 1000.0).round
     else readLong() * 1000L
 
-  update def skip(): Unit =
+  update def skip()(using Raise[ReadFailure]): Unit =
     val (major, addInfo) = reader.readInitial()
     major match
       case 0 | 1 => reader.skipArg(addInfo)
@@ -249,12 +250,12 @@ class CborInput(reader: CborReader^) extends InputAndSimpleInput:
           case 26 => reader.skip(4)
           case 27 => reader.skip(8)
           case _ => ()
-      case _ => throw ReadFailure(s"cannot skip major type $major")
+      case _ => raise(ReadFailure(s"cannot skip major type $major"))
 
   // TODO: `major` is accepted but never checked against each chunk's own major type
   // (discarded below as `_`) — malformed CBOR with mismatched chunk major types
   // inside an indefinite-length container is currently accepted rather than rejected.
-  private update def skipChunks(@scala.annotation.unused major: Int): Unit =
+  private update def skipChunks(@scala.annotation.unused major: Int)(using Raise[ReadFailure]): Unit =
     var done = false
     while !done do
       if reader.peekU8() == 0xff then
@@ -266,7 +267,7 @@ class CborInput(reader: CborReader^) extends InputAndSimpleInput:
 
   // Skip an indefinite container's items until the 0xFF break. `perItem` is the
   // number of values per entry (1 for arrays, 2 for maps).
-  private update def skipBreakTerminated(perItem: Int): Unit =
+  private update def skipBreakTerminated(perItem: Int)(using Raise[ReadFailure]): Unit =
     var done = false
     while !done do
       if reader.peekU8() == 0xff then
@@ -277,9 +278,9 @@ class CborInput(reader: CborReader^) extends InputAndSimpleInput:
         while k < perItem do
           skip(); k += 1
 
-  update def readList(): ListInput^{any, this} = new CborListInput(reader)
+  update def readList()(using Raise[ReadFailure]): ListInput^{any, this} = new CborListInput(reader)
 
-  update def readObject(): ObjectInput^{any, this} = new CborObjectInput(reader)
+  update def readObject()(using Raise[ReadFailure]): ObjectInput^{any, this} = new CborObjectInput(reader)
 
 final class CborListInput(reader: CborReader^) extends ListInput:
   private var started = false
@@ -287,15 +288,15 @@ final class CborListInput(reader: CborReader^) extends ListInput:
   private var indefinite = false
   private var remaining = 0L
 
-  private update def ensureHeader(): Unit =
+  private update def ensureHeader()(using Raise[ReadFailure]): Unit =
     if !started then
       val (major, addInfo) = reader.readInitial()
-      if major != 4 then throw ReadFailure(s"expected array, got major type $major")
+      if major != 4 then raise(ReadFailure(s"expected array, got major type $major"))
       if addInfo == 31 then indefinite = true
       else remaining = reader.readArg(addInfo)
       started = true
 
-  update def hasNext: Boolean =
+  update def hasNext(using Raise[ReadFailure]): Boolean =
     if ended then false
     else
       ensureHeader()
@@ -310,7 +311,7 @@ final class CborListInput(reader: CborReader^) extends ListInput:
         ended = true
         false
 
-  update def nextElement(): Input^{any, this} =
+  update def nextElement()(using Raise[ReadFailure]): Input^{any, this} =
     if !indefinite then remaining -= 1
     new CborInput(reader)
 
@@ -322,15 +323,15 @@ final class CborObjectInput(reader: CborReader^) extends ObjectInput:
   private var indefinite = false
   private var remaining = 0L
 
-  private update def ensureHeader(): Unit =
+  private update def ensureHeader()(using Raise[ReadFailure]): Unit =
     if !started then
       val (major, addInfo) = reader.readInitial()
-      if major != 5 then throw ReadFailure(s"expected map, got major type $major")
+      if major != 5 then raise(ReadFailure(s"expected map, got major type $major"))
       if addInfo == 31 then indefinite = true
       else remaining = reader.readArg(addInfo)
       started = true
 
-  update def hasNext: Boolean =
+  update def hasNext(using Raise[ReadFailure]): Boolean =
     if ended then false
     else
       ensureHeader()
@@ -345,18 +346,18 @@ final class CborObjectInput(reader: CborReader^) extends ObjectInput:
         ended = true
         false
 
-  private update def readKey(): String =
+  private update def readKey()(using Raise[ReadFailure]): String =
     val (major, addInfo) = reader.readInitial()
-    if major != 3 then throw ReadFailure(s"expected text-string map key, got major type $major")
-    if addInfo == 31 then throw ReadFailure("indefinite-length map keys are not supported")
+    if major != 3 then raise(ReadFailure(s"expected text-string map key, got major type $major"))
+    if addInfo == 31 then raise(ReadFailure("indefinite-length map keys are not supported"))
     new String(reader.readBytes(reader.readArg(addInfo).toInt), "UTF-8")
 
-  update def nextField(): FieldInput^{any, this} =
+  update def nextField()(using Raise[ReadFailure]): FieldInput^{any, this} =
     val name = readKey()
     if !indefinite then remaining -= 1
     new CborFieldInput(reader, name)
 
-  update def getNextNamedField(name: String): FieldInput^{any, this} =
+  update def getNextNamedField(name: String)(using Raise[ReadFailure]): FieldInput^{any, this} =
     val f = nextField()
     if f.fieldName == name then f
-    else throw ReadFailure(s"expected field '$name' but got '${f.fieldName}'")
+    else raise(ReadFailure(s"expected field '$name' but got '${f.fieldName}'"))

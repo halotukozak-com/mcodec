@@ -3,6 +3,7 @@ package halotukozak.mcodec
 import language.experimental.captureChecking
 import language.experimental.separationChecking
 import caps.any
+import halotukozak.commons.raise.*
 
 // Backend-agnostic, fully-materialised snapshot of an Input value, used by FlatSumCodec
 // to buffer a flat object's fields and replay them (in any order) into the selected case
@@ -19,7 +20,7 @@ enum CapturedValue:
 
 object CapturedValue:
   // Eagerly consume one value from `in` into an independent snapshot.
-  def capture(in: Input^): CapturedValue =
+  def capture(in: Input^)(using Raise[ReadFailure]): CapturedValue =
     if in.readNull() then CNull
     else
       in match
@@ -27,7 +28,7 @@ object CapturedValue:
         case other => captureGeneric(other)
 
   // JSON path: peek the next significant token to pick the right typed read, then snapshot.
-  private def captureJson(j: JsonInput^): CapturedValue =
+  private def captureJson(j: JsonInput^)(using Raise[ReadFailure]): CapturedValue =
     j.peekToken match
       case JsonToken.Obj =>
         val oi = j.readObject()
@@ -46,7 +47,7 @@ object CapturedValue:
       case JsonToken.Num => CNumber(j.rawNumber())
 
   // Generic fallback: backend-neutral capture using peekKind + the public Input API. Eager (no live cursor).
-  private def captureGeneric(in: Input^): CapturedValue =
+  private def captureGeneric(in: Input^)(using Raise[ReadFailure]): CapturedValue =
     in.peekKind() match
       case InputKind.Null => CNull
       case InputKind.Object =>
@@ -73,40 +74,40 @@ object CapturedValue:
 class CapturedInput(value: CapturedValue) extends InputAndSimpleInput:
   import CapturedValue.*
 
-  private def mismatch(expected: String): Nothing =
-    throw ReadFailure(s"expected $expected but got ${value.toString}")
+  private def mismatch(expected: String)(using Raise[ReadFailure]): Nothing =
+    raise(ReadFailure(s"expected $expected but got ${value.toString}"))
 
-  update def readNull(): Boolean = value == CNull
-  update def readString(): String = value match
+  update def readNull()(using Raise[ReadFailure]): Boolean = value == CNull
+  update def readString()(using Raise[ReadFailure]): String = value match
     case CString(s) => s
     case _ => mismatch("string")
-  update def readBoolean(): Boolean = value match
+  update def readBoolean()(using Raise[ReadFailure]): Boolean = value match
     case CBoolean(b) => b
     case _ => mismatch("boolean")
-  update def readInt(): Int = value match
+  update def readInt()(using Raise[ReadFailure]): Int = value match
     case CNumber(lex) => Integer.parseInt(lex)
     case _ => mismatch("int")
-  update def readLong(): Long = value match
+  update def readLong()(using Raise[ReadFailure]): Long = value match
     case CNumber(lex) => java.lang.Long.parseLong(lex)
     case _ => mismatch("long")
-  update def readDouble(): Double = value match
+  update def readDouble()(using Raise[ReadFailure]): Double = value match
     case CNumber(lex) => lex.toDouble
     case _ => mismatch("double")
-  update def readBigInt(): BigInt = value match
+  update def readBigInt()(using Raise[ReadFailure]): BigInt = value match
     case CNumber(lex) =>
       if lex.contains('.') || lex.contains('e') || lex.contains('E') then BigDecimal(lex).toBigInt else BigInt(lex)
     case _ => mismatch("bigint")
-  update def readBigDecimal(): BigDecimal = value match
+  update def readBigDecimal()(using Raise[ReadFailure]): BigDecimal = value match
     case CNumber(lex) => BigDecimal(lex)
     case _ => mismatch("bigdecimal")
-  update def readList(): ListInput^{any, this} = value match
+  update def readList()(using Raise[ReadFailure]): ListInput^{any, this} = value match
     case CList(items) => new CapturedListInput(items)
     case _ => mismatch("list")
-  update def readObject(): ObjectInput^{any, this} = value match
+  update def readObject()(using Raise[ReadFailure]): ObjectInput^{any, this} = value match
     case CObject(fields) => new ReplayObjectInput(fields)
     case _ => mismatch("object")
-  update def skip(): Unit = ()
-  update def peekKind(): InputKind = value match
+  update def skip()(using Raise[ReadFailure]): Unit = ()
+  update def peekKind()(using Raise[ReadFailure]): InputKind = value match
     case CNull => InputKind.Null
     case CString(_) => InputKind.String
     case CBoolean(_) => InputKind.Boolean
@@ -116,8 +117,8 @@ class CapturedInput(value: CapturedValue) extends InputAndSimpleInput:
 
 final class CapturedListInput(items: Vector[CapturedValue]) extends ListInput:
   private var idx = 0
-  update def hasNext: Boolean = idx < items.length
-  update def nextElement(): Input^{any, this} =
+  update def hasNext(using Raise[ReadFailure]): Boolean = idx < items.length
+  update def nextElement()(using Raise[ReadFailure]): Input^{any, this} =
     val v = items(idx)
     idx += 1
     new CapturedInput(v)
@@ -126,15 +127,15 @@ final class CapturedFieldInput(val fieldName: String, value: CapturedValue) exte
 
 final class ReplayObjectInput(fields: Vector[(String, CapturedValue)]) extends ObjectInput:
   private var idx = 0
-  update def hasNext: Boolean = idx < fields.length
-  update def nextField(): FieldInput^{any, this} =
+  update def hasNext(using Raise[ReadFailure]): Boolean = idx < fields.length
+  update def nextField()(using Raise[ReadFailure]): FieldInput^{any, this} =
     val (name, v) = fields(idx)
     idx += 1
     new CapturedFieldInput(name, v)
-  update def getNextNamedField(name: String): FieldInput^{any, this} =
+  update def getNextNamedField(name: String)(using Raise[ReadFailure]): FieldInput^{any, this} =
     val found = fields.indexWhere(_._1 == name, idx)
     if found < 0 then
       idx = fields.length
-      throw ReadFailure(s"missing field: $name")
+      raise(ReadFailure(s"missing field: $name"))
     idx = found + 1
     new CapturedFieldInput(name, fields(found)._2)

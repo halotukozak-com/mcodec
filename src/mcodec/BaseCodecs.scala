@@ -2,27 +2,28 @@ package halotukozak.mcodec
 
 import language.experimental.captureChecking
 import language.experimental.separationChecking
+import halotukozak.commons.raise.*
 
 trait NullSafeCodec[T] extends MCodec[T]:
-  def readNonNull(input: Input^): T
+  def readNonNull(input: Input^)(using Raise[ReadFailure]): T
   def writeNonNull(output: Output^, value: T): Unit
 
-  final def read(input: Input^): T =
-    if input.readNull() then throw ReadFailure("null is not allowed here")
+  final def read(input: Input^)(using Raise[ReadFailure]): T =
+    if input.readNull() then raise(ReadFailure("null is not allowed here"))
     else readNonNull(input)
 
   final def write(output: Output^, value: T): Unit = writeNonNull(output, value)
 
 trait SimpleCodec[T] extends NullSafeCodec[T]:
-  def readSimple(input: SimpleInput^): T
+  def readSimple(input: SimpleInput^)(using Raise[ReadFailure]): T
   def writeSimple(output: SimpleOutput^, value: T): Unit
-  final def readNonNull(input: Input^): T = readSimple(input.readSimple())
+  final def readNonNull(input: Input^)(using Raise[ReadFailure]): T = readSimple(input.readSimple())
   final def writeNonNull(output: Output^, value: T): Unit = writeSimple(output.writeSimple(), value)
 
 trait ListCodec[T] extends NullSafeCodec[T]:
-  def readList(input: ListInput^): T
+  def readList(input: ListInput^)(using Raise[ReadFailure]): T
   def writeList(output: ListOutput^, value: T): Unit
-  final def readNonNull(input: Input^): T =
+  final def readNonNull(input: Input^)(using Raise[ReadFailure]): T =
     val li = input.readList()
     val r = readList(li)
     li.skipRemaining()
@@ -37,9 +38,9 @@ trait SizedCodec[T]:
   def sizeOf(value: T): Int
 
 trait ObjectCodec[T] extends NullSafeCodec[T]:
-  def readObject(input: ObjectInput^): T
+  def readObject(input: ObjectInput^)(using Raise[ReadFailure]): T
   def writeObject(output: ObjectOutput^, value: T): Unit
-  final def readNonNull(input: Input^): T =
+  final def readNonNull(input: Input^)(using Raise[ReadFailure]): T =
     val oi = input.readObject()
     val r = readObject(oi)
     oi.skipRemaining()

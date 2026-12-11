@@ -4,6 +4,7 @@ import language.experimental.captureChecking
 import language.experimental.separationChecking
 
 import halotukozak.made.NotExists
+import halotukozak.commons.raise.*
 
 private val Absent: AnyRef = new AnyRef
 
@@ -100,35 +101,35 @@ final class ProductCodec[T](
     if out.wantsDeclaredSize then out.declareSize(writtenFieldCount(value))
     writeFieldsOnly(out, value)
 
-  def readObject(in: ObjectInput^): T = try
-    val n = labels.length
-    // `Absent` sentinel marks a still-unfilled slot, so an explicitly-read `null`
-    // (a `T | Null` field) is distinguishable from a missing field without a second array.
-    val values = Array.fill[Any](n)(Absent)
-    val deferred = scala.collection.mutable.ArrayBuffer.empty[(Int, CapturedValue)]
-    while in.hasNext do
-      in.withField[Unit]: f =>
-        val idx = fields.indexOf(f.fieldName)
-        if idx < 0 then f.skip()
-        else if outOfOrderFlags(idx) then deferred += (idx -> CapturedValue.capture(f))
-        else
-          values(idx) = withSegment(PathSegment.Field(f.fieldName)):
-            childCodecs(idx).read(f)
-    deferred.foreach: (idx, cv) =>
-      values(idx) = withSegment(PathSegment.Field(labels(idx))):
-        childCodecs(idx).read(new CapturedInput(cv))
-    var i = 0
-    while i < n do
-      if values(i).asInstanceOf[AnyRef] eq Absent then
-        values(i) = defaults(i) match
-          case NotExists =>
-            empties(i) match
-              case null => throw new MissingField(s"missing field: ${labels(i)}")
-              case empty => empty.empty[Any]
-          case d => d
-      i += 1
-    fromArray(values)
-  catch case rf: ReadFailure => throw rf.withRootType(typeName)
+  def readObject(in: ObjectInput^)(using Raise[ReadFailure]): T =
+    withError[ReadFailure, ReadFailure, T](_.withRootType(typeName)):
+      val n = labels.length
+      // `Absent` sentinel marks a still-unfilled slot, so an explicitly-read `null`
+      // (a `T | Null` field) is distinguishable from a missing field without a second array.
+      val values = Array.fill[Any](n)(Absent)
+      val deferred = scala.collection.mutable.ArrayBuffer.empty[(Int, CapturedValue)]
+      while in.hasNext do
+        in.withField[Unit]: f =>
+          val idx = fields.indexOf(f.fieldName)
+          if idx < 0 then f.skip()
+          else if outOfOrderFlags(idx) then deferred += (idx -> CapturedValue.capture(f))
+          else
+            values(idx) = withField(f.fieldName):
+              childCodecs(idx).read(f)
+      deferred.foreach: (idx, cv) =>
+        values(idx) = withField(labels(idx)):
+          childCodecs(idx).read(new CapturedInput(cv))
+      var i = 0
+      while i < n do
+        if values(i).asInstanceOf[AnyRef] eq Absent then
+          values(i) = defaults(i) match
+            case NotExists =>
+              empties(i) match
+                case null => raise(new MissingField(s"missing field: ${labels(i)}"))
+                case empty => empty.empty[Any]
+            case d => d
+        i += 1
+      fromArray(values)
 
 final class NestedSumCodec[T](
   typeName: String,
@@ -148,31 +149,31 @@ final class NestedSumCodec[T](
     val idx = ordinalOf(value)
     if out.wantsDeclaredSize then out.declareSize(1)
     codecs(idx).write(out.writeField(caseNames(idx)), value)
-  def readObject(in: ObjectInput^): T = try
-    if !in.hasNext then
-      if defaultCaseIdx >= 0 then defaultRead()
-      else throw new MissingCase(s"$typeName: expected single-field case wrapper, got empty object")
-    else
-      val f = in.nextField()
-      val idx = caseNames.indexOf(f.fieldName)
-      if idx < 0 then
-        if defaultCaseIdx >= 0 then
-          f.skip()
-          defaultRead()
-        else throw new UnknownCase(s"unknown case ${f.fieldName}")
+  def readObject(in: ObjectInput^)(using Raise[ReadFailure]): T =
+    withError[ReadFailure, ReadFailure, T](_.withRootType(typeName)):
+      if !in.hasNext then
+        if defaultCaseIdx >= 0 then defaultRead()
+        else raise(new MissingCase(s"$typeName: expected single-field case wrapper, got empty object"))
       else
-        val result =
-          withSegment(PathSegment.Case(f.fieldName)):
-            codecs(idx).read(f)
-          .asInstanceOf[T]
-        if in.hasNext then throw new NotSingleField(s"$typeName: expected single-field case wrapper, got extra fields")
-        result
-  catch case rf: ReadFailure => throw rf.withRootType(typeName)
+        val f = in.nextField()
+        val idx = caseNames.indexOf(f.fieldName)
+        if idx < 0 then
+          if defaultCaseIdx >= 0 then
+            f.skip()
+            defaultRead()
+          else raise(new UnknownCase(s"unknown case ${f.fieldName}"))
+        else
+          val result =
+            withCase(f.fieldName):
+              codecs(idx).read(f)
+            .asInstanceOf[T]
+          if in.hasNext then raise(new NotSingleField(s"$typeName: expected single-field case wrapper, got extra fields"))
+          result
 
-  private def defaultRead(): T = codecs(defaultCaseIdx) match
+  private def defaultRead()(using Raise[ReadFailure]): T = codecs(defaultCaseIdx) match
     case s: SingletonCodec[?] => s.value.asInstanceOf[T]
     case _ =>
-      throw ReadFailure(s"$typeName: @defaultCase fallback on absent/unknown discriminator requires a singleton case")
+      raise(ReadFailure(s"$typeName: @defaultCase fallback on absent/unknown discriminator requires a singleton case"))
 
 final class FlatSumCodec[T](
   typeName: String,
@@ -223,27 +224,27 @@ final class FlatSumCodec[T](
       case _: SingletonCodec[Any @unchecked] => ()
       case other => other.asInstanceOf[ObjectCodec[Any]].writeObject(out, value)
 
-  def readObject(in: ObjectInput^): T = try
-    val _ = guardChecked
-    val buf = Vector.newBuilder[(String, CapturedValue)]
-    var caseName: String | Null = null
-    while in.hasNext do
-      val f = in.nextField()
-      if f.fieldName == caseFieldName then caseName = f.readSimple().readString()
-      else buf += (f.fieldName -> CapturedValue.capture(f))
-    val idx = caseName match
-      case null => defaultCaseIdx
-      case cn =>
-        val i = caseNames.indexOf(cn)
-        if i < 0 then defaultCaseIdx else i
-    if idx < 0 then
-      caseName match
-        case null => throw new MissingCase(s"$typeName: missing discriminator field '$caseFieldName'")
-        case cn => throw new UnknownCase(s"$typeName: unknown case $cn")
-    val replay = new ReplayObjectInput(buf.result())
-    withSegment(PathSegment.Case(caseNames(idx))):
-      codecs(idx).asInstanceOf[ObjectCodec[Any]].readObject(replay).asInstanceOf[T]
-  catch case rf: ReadFailure => throw rf.withRootType(typeName)
+  def readObject(in: ObjectInput^)(using Raise[ReadFailure]): T =
+    withError[ReadFailure, ReadFailure, T](_.withRootType(typeName)):
+      val _ = guardChecked
+      val buf = Vector.newBuilder[(String, CapturedValue)]
+      var caseName: String | Null = null
+      while in.hasNext do
+        val f = in.nextField()
+        if f.fieldName == caseFieldName then caseName = f.readSimple().readString()
+        else buf += (f.fieldName -> CapturedValue.capture(f))
+      val idx = caseName match
+        case null => defaultCaseIdx
+        case cn =>
+          val i = caseNames.indexOf(cn)
+          if i < 0 then defaultCaseIdx else i
+      if idx < 0 then
+        caseName match
+          case null => raise(new MissingCase(s"$typeName: missing discriminator field '$caseFieldName'"))
+          case cn => raise(new UnknownCase(s"$typeName: unknown case $cn"))
+      val replay = new ReplayObjectInput(buf.result())
+      withCase(caseNames(idx)):
+        codecs(idx).asInstanceOf[ObjectCodec[Any]].readObject(replay).asInstanceOf[T]
 
 final class EnumStringCodec[T](
   typeName: String,
@@ -256,18 +257,18 @@ final class EnumStringCodec[T](
     case _ => throw ReadFailure(s"$typeName: @stringEnum requires every case to be a singleton"))
   def writeSimple(out: SimpleOutput^, value: T): Unit =
     out.writeString(caseNames(ordinalOf(value)))
-  def readSimple(in: SimpleInput^): T =
+  def readSimple(in: SimpleInput^)(using Raise[ReadFailure]): T =
     val s = in.readString()
     val idx = caseNames.indexOf(s)
-    if idx < 0 then throw ReadFailure(s"$typeName: unknown case $s")
+    if idx < 0 then raise(ReadFailure(s"$typeName: unknown case $s"))
     else values(idx).asInstanceOf[T]
 
 final class SingletonCodec[T](val value: T) extends ObjectCodec[T], SizedCodec[T]:
   private[mcodec] def bodyFieldNames: Array[String]^{} = caps.freeze(Array.empty[String])
   def sizeOf(value: T): Int = 0
   def writeObject(out: ObjectOutput^, v: T): Unit = ()
-  def readObject(in: ObjectInput^): T = value
+  def readObject(in: ObjectInput^)(using Raise[ReadFailure]): T = value
 
 final class TransparentCodec[T, E](wrap: E => T, unwrap: T => E, inner: MCodec[E]) extends MCodec[T]:
-  def read(in: Input^): T = wrap(inner.read(in))
+  def read(in: Input^)(using Raise[ReadFailure]): T = wrap(inner.read(in))
   def write(out: Output^, v: T): Unit = inner.write(out, unwrap(v))

@@ -3,9 +3,11 @@ package halotukozak.mcodec
 import language.experimental.captureChecking
 import language.experimental.separationChecking
 
+import halotukozak.commons.raise.*
+
 /** BSON has no bare top-level scalar or array: the root value must be a document, so `T` must encode as an object. */
 object Bson extends Format[Array[Byte]^{}]:
-  def read[T: MCodec as codec](bytes: Array[Byte]^{}): T =
+  def read[T: MCodec as codec](bytes: Array[Byte]^{})(using Raise[ReadFailure]): T =
     val reader = new BsonReader(bytes)
     val value = codec.read(new BsonRootInput(reader))
     reader.finishTopLevel()

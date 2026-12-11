@@ -20,6 +20,7 @@ enum MValue:
   case MObj(fields: Vector[(String, MValue)])
 
 import MValue.*
+import halotukozak.commons.raise.*
 
 final class InMemoryOutput(sink: MValue => Unit) extends OutputAndSimpleOutput:
   update def writeNull(): Unit = sink(MNull)
@@ -45,39 +46,39 @@ final class InMemoryObjectOutput(sink: MValue => Unit) extends ObjectOutput:
 
 class InMemoryInput(value: MValue) extends InputAndSimpleInput:
   private def mismatch(expected: String): Nothing =
-    throw ReadFailure(s"expected $expected but got ${value.toString}")
+    raise(ReadFailure(s"expected $expected but got ${value.toString}"))
 
-  update def readNull(): Boolean = value == MNull
-  update def readString(): String = value match
+  update def readNull()(using Raise[ReadFailure]): Boolean = value == MNull
+  update def readString()(using Raise[ReadFailure]): String = value match
     case MString(s) => s
     case _ => mismatch("string")
-  update def readBoolean(): Boolean = value match
+  update def readBoolean()(using Raise[ReadFailure]): Boolean = value match
     case MBool(b) => b
     case _ => mismatch("boolean")
-  update def readInt(): Int = value match
+  update def readInt()(using Raise[ReadFailure]): Int = value match
     case MInt(i) => i
     case _ => mismatch("int")
-  update def readLong(): Long = value match
+  update def readLong()(using Raise[ReadFailure]): Long = value match
     case MLong(l) => l
     case MInt(i) => i.toLong
     case _ => mismatch("long")
-  update def readDouble(): Double = value match
+  update def readDouble()(using Raise[ReadFailure]): Double = value match
     case MDouble(d) => d
     case _ => mismatch("double")
-  update def readBigInt(): BigInt = value match
+  update def readBigInt()(using Raise[ReadFailure]): BigInt = value match
     case MBigInt(b) => b
     case _ => mismatch("bigint")
-  update def readBigDecimal(): BigDecimal = value match
+  update def readBigDecimal()(using Raise[ReadFailure]): BigDecimal = value match
     case MBigDecimal(b) => b
     case _ => mismatch("bigdecimal")
-  update def readList(): ListInput^{any, this} = value match
+  update def readList()(using Raise[ReadFailure]): ListInput^{any, this} = value match
     case MList(items) => new InMemoryListInput(items)
     case _ => mismatch("list")
-  update def readObject(): ObjectInput^{any, this} = value match
+  update def readObject()(using Raise[ReadFailure]): ObjectInput^{any, this} = value match
     case MObj(fields) => new InMemoryObjectInput(fields)
     case _ => mismatch("object")
-  update def skip(): Unit = ()
-  update def peekKind(): InputKind = value match
+  update def skip()(using Raise[ReadFailure]): Unit = ()
+  update def peekKind()(using Raise[ReadFailure]): InputKind = value match
     case MNull => InputKind.Null
     case MString(_) => InputKind.String
     case MBool(_) => InputKind.Boolean
@@ -87,8 +88,8 @@ class InMemoryInput(value: MValue) extends InputAndSimpleInput:
 
 final class InMemoryListInput(items: Vector[MValue]) extends ListInput:
   private var idx = 0
-  update def hasNext: Boolean = idx < items.length
-  update def nextElement(): Input^{any, this} =
+  update def hasNext(using Raise[ReadFailure]): Boolean = idx < items.length
+  update def nextElement()(using Raise[ReadFailure]): Input^{any, this} =
     val v = items(idx)
     idx += 1
     new InMemoryInput(v)
@@ -97,19 +98,19 @@ final class InMemoryFieldInput(val fieldName: String, value: MValue) extends InM
 
 final class InMemoryObjectInput(fields: Vector[(String, MValue)]) extends ObjectInput:
   private var idx = 0
-  update def hasNext: Boolean = idx < fields.length
-  update def nextField(): FieldInput^{any, this} =
+  update def hasNext(using Raise[ReadFailure]): Boolean = idx < fields.length
+  update def nextField()(using Raise[ReadFailure]): FieldInput^{any, this} =
     val (name, v) = fields(idx)
     idx += 1
     new InMemoryFieldInput(name, v)
-  override def peekField(name: String): Option[FieldInput^{any, this}] =
+  override def peekField(name: String)(using Raise[ReadFailure]): Option[FieldInput^{any, this}] =
     fields.find(_._1 == name) match
       case Some((n, v)) => Some(new InMemoryFieldInput(n, v))
       case None => None
-  update def getNextNamedField(name: String): FieldInput^{any, this} =
-    peekField(name) match
-      case Some(fi) => fi
-      case None => throw ReadFailure(s"missing field: $name")
+  update def getNextNamedField(name: String)(using Raise[ReadFailure]): FieldInput^{any, this} =
+    val found = peekField(name)
+    if found.isEmpty then raise(ReadFailure(s"missing field: $name"))
+    found.get
 
 trait Backend:
   type Repr
