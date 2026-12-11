@@ -60,7 +60,9 @@ final class CborReader(bytes: Array[Byte]^{}) extends caps.Mutable:
     pos += n
 
   private[mcodec] update def readBytes(n: Int)(using Raise[ReadFailure]): Array[Byte]^{} =
-    if pos + n > bytes.length then raise(ReadFailure("unexpected end of input"))
+    // Compared as `n > bytes.length - pos`: `pos + n` would overflow for a huge declared length and let the
+    // allocation below run before any byte is checked.
+    if n < 0 || n > bytes.length - pos then raise(ReadFailure("unexpected end of input"))
     val out = new Array[Byte](n)
     System.arraycopy(bytes, pos, out, 0, n)
     pos += n
@@ -139,10 +141,9 @@ class CborInput(reader: CborReader^) extends InputAndSimpleInput:
         else
           val (cm, ca) = reader.readInitial()
           if cm != major then raise(ReadFailure(s"expected chunk of major $major, got $cm"))
-          val len = reader.readArg(ca)
-          acc.write(reader.readBytes(len.toInt))
+          acc.write(reader.readBytes(reader.readLength(ca)))
       acc.toByteArray.nn
-    else reader.readBytes(reader.readArg(addInfo).toInt)
+    else reader.readBytes(reader.readLength(addInfo))
 
   update def readDouble()(using Raise[ReadFailure]): Double =
     val (major, addInfo) = reader.readInitial()
@@ -350,7 +351,7 @@ final class CborObjectInput(reader: CborReader^) extends ObjectInput:
     val (major, addInfo) = reader.readInitial()
     if major != 3 then raise(ReadFailure(s"expected text-string map key, got major type $major"))
     if addInfo == 31 then raise(ReadFailure("indefinite-length map keys are not supported"))
-    new String(reader.readBytes(reader.readArg(addInfo).toInt), "UTF-8")
+    new String(reader.readBytes(reader.readLength(addInfo)), "UTF-8")
 
   update def withField[R](f: FieldInput^ => R)(using Raise[ReadFailure]): R =
     val name = readKey()

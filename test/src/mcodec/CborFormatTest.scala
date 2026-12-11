@@ -116,6 +116,23 @@ class CborFormatTest extends munit.FunSuite, CborConv:
   test("read chunked byte string"):
     assertEquals(fromCborHex[Bytes]("5F426162426162426162FF"), Bytes("ababab"))
 
+  // A declared length larger than the input must fail before anything is allocated, not after.
+  test("huge declared length of a text string raises ReadFailure"):
+    intercept[ReadFailure](fromCborHex[String]("7A7FFFFFFF"))
+
+  test("huge declared length of a byte string raises ReadFailure"):
+    intercept[ReadFailure](fromCborHex[Bytes]("5A7FFFFFFF"))
+
+  test("huge declared length of a chunk raises ReadFailure"):
+    intercept[ReadFailure](fromCborHex[String]("7F7A7FFFFFFFFF"))
+
+  // 0x0000000100000005 would read as 5 if narrowed to an Int, and the 5 bytes of "hello" are all there.
+  test("text length that does not fit an Int is rejected, not truncated"):
+    intercept[ReadFailure](fromCborHex[String]("7B000000010000000568656C6C6F"))
+
+  test("byte length that does not fit an Int is rejected, not truncated"):
+    intercept[ReadFailure](fromCborHex[Bytes]("5B000000010000000568656C6C6F"))
+
   // ---- stream-exhaustion (Pitfall 7: no trailing bytes after top-level read) ----
   test("trailing bytes after top-level value raise ReadFailure"):
     intercept[ReadFailure](fromCborHex[Int]("00FF"))
