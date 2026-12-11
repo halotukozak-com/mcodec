@@ -106,11 +106,11 @@ final class JsonListOutput(sb: StringBuilder, indent: Int, depth: Int) extends L
   private var first = true
   private val elem: JsonOutput^ = new JsonOutput(sb, indent, depth + 1)
 
-  update def writeElement(): Output^{any, this} =
+  update def writeElement(write: Output^ => Unit): Unit =
     sb.append(if first then '[' else ',')
     first = false
     newline(sb, indent, depth + 1)
-    elem
+    write(elem)
 
   update def finish(): Unit =
     if first then sb.append('[')
@@ -123,14 +123,14 @@ final class JsonObjectOutput(sb: StringBuilder, indent: Int, depth: Int) extends
   private var first = true
   private val field: JsonOutput^ = new JsonOutput(sb, indent, depth + 1)
 
-  update def writeField(key: String)(using Raise[WriteFailure]): Output^{any, this} =
+  update def writeField(key: String)(write: Output^ => Unit)(using Raise[WriteFailure]): Unit =
     sb.append(if first then '{' else ',')
     first = false
     newline(sb, indent, depth + 1)
     writeJsonString(sb, key)
     sb.append(':')
     if indent > 0 then sb.append(' ')
-    field
+    write(field)
 
   update def finish(): Unit =
     if first then sb.append('{')

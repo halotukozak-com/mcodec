@@ -311,9 +311,9 @@ final class CborListInput(reader: CborReader^) extends ListInput:
         ended = true
         false
 
-  update def nextElement()(using Raise[ReadFailure]): Input^{any, this} =
+  update def withElement[R](f: Input^ => R)(using Raise[ReadFailure]): R =
     if !indefinite then remaining -= 1
-    new CborInput(reader)
+    f(new CborInput(reader))
 
 final class CborFieldInput(reader: CborReader^, val fieldName: String) extends CborInput(reader), FieldInput
 
@@ -352,12 +352,7 @@ final class CborObjectInput(reader: CborReader^) extends ObjectInput:
     if addInfo == 31 then raise(ReadFailure("indefinite-length map keys are not supported"))
     new String(reader.readBytes(reader.readArg(addInfo).toInt), "UTF-8")
 
-  update def nextField()(using Raise[ReadFailure]): FieldInput^{any, this} =
+  update def withField[R](f: FieldInput^ => R)(using Raise[ReadFailure]): R =
     val name = readKey()
     if !indefinite then remaining -= 1
-    new CborFieldInput(reader, name)
-
-  update def getNextNamedField(name: String)(using Raise[ReadFailure]): FieldInput^{any, this} =
-    val f = nextField()
-    if f.fieldName == name then f
-    else raise(ReadFailure(s"expected field '$name' but got '${f.fieldName}'"))
+    f(new CborFieldInput(reader, name))

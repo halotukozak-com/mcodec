@@ -46,10 +46,12 @@ trait SequentialOutput extends caps.Stateful, caps.ExclusiveCapability:
   def wantsDeclaredSize: Boolean = false
 
 trait ListOutput extends SequentialOutput:
-  update def writeElement(): Output^{any, this}
+  /** Writes the next element inside `write`. The output cannot outlive the call. */
+  update def writeElement(write: Output^ => Unit): Unit
 
 trait ObjectOutput extends SequentialOutput:
-  update def writeField(key: String)(using Raise[WriteFailure]): Output^{any, this}
+  /** Writes the field `key` inside `write`. The output cannot outlive the call. */
+  update def writeField(key: String)(write: Output^ => Unit)(using Raise[WriteFailure]): Unit
 
 trait OutputAndSimpleOutput extends Output, SimpleOutput:
   final update def writeSimple()(using Raise[WriteFailure]): SimpleOutput^{any, this} = this

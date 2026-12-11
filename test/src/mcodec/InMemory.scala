@@ -36,12 +36,13 @@ final class InMemoryOutput(sink: MValue => Unit) extends OutputAndSimpleOutput:
 
 final class InMemoryListOutput(sink: MValue => Unit) extends ListOutput:
   private val buffer = Vector.newBuilder[MValue]
-  update def writeElement(): Output^{any, this} = new InMemoryOutput(v => buffer += v)
+  update def writeElement(write: Output^ => Unit): Unit = write(new InMemoryOutput(v => buffer += v))
   update def finish(): Unit = sink(MList(buffer.result()))
 
 final class InMemoryObjectOutput(sink: MValue => Unit) extends ObjectOutput:
   private val buffer = Vector.newBuilder[(String, MValue)]
-  update def writeField(key: String)(using Raise[WriteFailure]): Output^{any, this} = new InMemoryOutput(v => buffer += (key -> v))
+  update def writeField(key: String)(write: Output^ => Unit)(using Raise[WriteFailure]): Unit =
+    write(new InMemoryOutput(v => buffer += (key -> v)))
   update def finish(): Unit = sink(MObj(buffer.result()))
 
 class InMemoryInput(value: MValue) extends InputAndSimpleInput:
@@ -89,28 +90,26 @@ class InMemoryInput(value: MValue) extends InputAndSimpleInput:
 final class InMemoryListInput(items: Vector[MValue]) extends ListInput:
   private var idx = 0
   update def hasNext(using Raise[ReadFailure]): Boolean = idx < items.length
-  update def nextElement()(using Raise[ReadFailure]): Input^{any, this} =
+  update def withElement[R](f: Input^ => R)(using Raise[ReadFailure]): R =
     val v = items(idx)
     idx += 1
-    new InMemoryInput(v)
+    f(new InMemoryInput(v))
 
 final class InMemoryFieldInput(val fieldName: String, value: MValue) extends InMemoryInput(value), FieldInput
 
 final class InMemoryObjectInput(fields: Vector[(String, MValue)]) extends ObjectInput:
   private var idx = 0
   update def hasNext(using Raise[ReadFailure]): Boolean = idx < fields.length
-  update def nextField()(using Raise[ReadFailure]): FieldInput^{any, this} =
+  update def withField[R](f: FieldInput^ => R)(using Raise[ReadFailure]): R =
     val (name, v) = fields(idx)
     idx += 1
-    new InMemoryFieldInput(name, v)
-  override def peekField(name: String)(using Raise[ReadFailure]): Option[FieldInput^{any, this}] =
+    f(new InMemoryFieldInput(name, v))
+
+  // Finds the field wherever it is, like the old fixture did; the shuffled-order tests rely on it
+  override update def withNamedField[R](name: String)(f: FieldInput^ => R)(using Raise[ReadFailure]): R =
     fields.find(_._1 == name) match
-      case Some((n, v)) => Some(new InMemoryFieldInput(n, v))
-      case None => None
-  update def getNextNamedField(name: String)(using Raise[ReadFailure]): FieldInput^{any, this} =
-    val found = peekField(name)
-    if found.isEmpty then raise(ReadFailure(s"missing field: $name"))
-    found.get
+      case Some((found, v)) => f(new InMemoryFieldInput(found, v))
+      case None => raise(ReadFailure(s"missing field: $name"))
 
 trait Backend:
   type Repr
@@ -142,14 +141,15 @@ final class RecordingListOutput(sink: MValue => Unit, record: Int => Unit) exten
   private val buffer = Vector.newBuilder[MValue]
   override update def declareSize(size: Int): Unit = record(size)
   override def wantsDeclaredSize: Boolean = true
-  update def writeElement(): Output^{any, this} = new RecordingOutput(v => buffer += v, record)
+  update def writeElement(write: Output^ => Unit): Unit = write(new RecordingOutput(v => buffer += v, record))
   update def finish(): Unit = sink(MList(buffer.result()))
 
 final class RecordingObjectOutput(sink: MValue => Unit, record: Int => Unit) extends ObjectOutput:
   private val buffer = Vector.newBuilder[(String, MValue)]
   override update def declareSize(size: Int): Unit = record(size)
   override def wantsDeclaredSize: Boolean = true
-  update def writeField(key: String)(using Raise[WriteFailure]): Output^{any, this} = new RecordingOutput(v => buffer += (key -> v), record)
+  update def writeField(key: String)(write: Output^ => Unit)(using Raise[WriteFailure]): Unit =
+    write(new RecordingOutput(v => buffer += (key -> v), record))
   update def finish(): Unit = sink(MObj(buffer.result()))
 
 object RecordingBackend extends Backend:

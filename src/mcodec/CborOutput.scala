@@ -174,9 +174,9 @@ final class CborListOutput(out: ByteArrayOutputStream^) extends ListOutput:
       if declared >= 0 then writeMajor(out, 4, declared.toLong)
       else out.write(0x9f)
       headerWritten = true
-  update def writeElement(): Output^{any, this} =
+  update def writeElement(write: Output^ => Unit): Unit =
     ensureHeader()
-    new CborOutput(out)
+    write(new CborOutput(out))
   update def finish(): Unit =
     ensureHeader()
     if declared < 0 then out.write(0xff)
@@ -191,10 +191,10 @@ final class CborObjectOutput(out: ByteArrayOutputStream^) extends ObjectOutput:
       if declared >= 0 then writeMajor(out, 5, declared.toLong)
       else out.write(0xbf)
       headerWritten = true
-  update def writeField(key: String)(using Raise[WriteFailure]): Output^{any, this} =
+  update def writeField(key: String)(write: Output^ => Unit)(using Raise[WriteFailure]): Unit =
     ensureHeader()
     new CborOutput(out).writeString(key)
-    new CborOutput(out)
+    write(new CborOutput(out))
   update def finish(): Unit =
     ensureHeader()
     if declared < 0 then out.write(0xff)

@@ -23,7 +23,8 @@ An `MCodec[T]` never names a format. It reads from an abstract
 probes the next value's kind without consuming it and is used by `@flatten` and `@outOfOrder`.
 
 A product codec calls `output.writeObject()`, writes each field by name, and closes it. A collection codec calls
-`writeList()`. Reading walks `ObjectInput` / `ListInput` with `hasNext`, `nextField()`, and `nextElement()`. Every read method takes a
+`writeList()`. Reading walks `ObjectInput` / `ListInput` with `hasNext`, `withField`, and `withElement`; writing uses `writeField` and
+`writeElement`. Each hands the field or element to a callback, so it cannot be kept past its step. Every read method takes a
 `Raise[ReadFailure]`, so a malformed input is a raised failure and not an exception.
 
 ## The JSON backend

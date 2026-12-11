@@ -90,11 +90,15 @@ final class ProductCodec[T](
     while i < labels.length do
       val v = p.productElement(i)
       if isOmitted(i, p) then ()
-      else childCodecs(i).write(out.writeField(labels(i)), v)
+      else
+        val codec = childCodecs(i)
+        out.writeField(labels(i))(codec.write(_, v))
       i += 1
     var g = 0
     while g < genLabels.length do
-      genCodecs(g).write(out.writeField(genLabels(g)), genGetters(g)(value))
+      val codec = genCodecs(g)
+      val generated = genGetters(g)(value)
+      out.writeField(genLabels(g))(codec.write(_, generated))
       g += 1
 
   def writeObject(out: ObjectOutput^, value: T)(using Raise[WriteFailure]): Unit =
@@ -148,27 +152,26 @@ final class NestedSumCodec[T](
   def writeObject(out: ObjectOutput^, value: T)(using Raise[WriteFailure]): Unit =
     val idx = ordinalOf(value)
     if out.wantsDeclaredSize then out.declareSize(1)
-    codecs(idx).write(out.writeField(caseNames(idx)), value)
+    out.writeField(caseNames(idx))(codecs(idx).write(_, value))
   def readObject(in: ObjectInput^)(using Raise[ReadFailure]): T =
     withError[ReadFailure, ReadFailure, T](_.withRootType(typeName)):
       if !in.hasNext then
         if defaultCaseIdx >= 0 then defaultRead()
         else raise(new MissingCase(s"$typeName: expected single-field case wrapper, got empty object"))
       else
-        val f = in.nextField()
-        val idx = caseNames.indexOf(f.fieldName)
-        if idx < 0 then
-          if defaultCaseIdx >= 0 then
-            f.skip()
-            defaultRead()
-          else raise(new UnknownCase(s"unknown case ${f.fieldName}"))
-        else
-          val result =
+        val result = in.withField[T]: f =>
+          val idx = caseNames.indexOf(f.fieldName)
+          if idx < 0 then
+            if defaultCaseIdx >= 0 then
+              f.skip()
+              defaultRead()
+            else raise(new UnknownCase(s"unknown case ${f.fieldName}"))
+          else
             withCase(f.fieldName):
               codecs(idx).read(f)
             .asInstanceOf[T]
-          if in.hasNext then raise(new NotSingleField(s"$typeName: expected single-field case wrapper, got extra fields"))
-          result
+        if in.hasNext then raise(new NotSingleField(s"$typeName: expected single-field case wrapper, got extra fields"))
+        result
 
   private def defaultRead()(using Raise[ReadFailure]): T = codecs(defaultCaseIdx) match
     case s: SingletonCodec[?] => s.value.asInstanceOf[T]
@@ -218,7 +221,7 @@ final class FlatSumCodec[T](
     val idx = ordinalOf(value)
     val _ = guardChecked
     if out.wantsDeclaredSize then out.declareSize(1 + bodySize(value))
-    out.writeField(caseFieldName).writeSimple().writeString(caseNames(idx))
+    out.writeField(caseFieldName)(_.writeSimple().writeString(caseNames(idx)))
     codecs(idx) match
       case p: ProductCodec[Any @unchecked] => p.writeFieldsOnly(out, value)
       case _: SingletonCodec[Any @unchecked] => ()
@@ -230,9 +233,9 @@ final class FlatSumCodec[T](
       val buf = Vector.newBuilder[(String, CapturedValue)]
       var caseName: String | Null = null
       while in.hasNext do
-        val f = in.nextField()
-        if f.fieldName == caseFieldName then caseName = f.readSimple().readString()
-        else buf += (f.fieldName -> CapturedValue.capture(f))
+        in.withField[Unit]: f =>
+          if f.fieldName == caseFieldName then caseName = f.readSimple().readString()
+          else buf += (f.fieldName -> CapturedValue.capture(f)): Unit
       val idx = caseName match
         case null => defaultCaseIdx
         case cn =>

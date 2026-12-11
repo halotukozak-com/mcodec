@@ -82,16 +82,17 @@ private def closeDocument(buf: BsonBuffer^, start: Int): Unit =
 
 final class BsonObjectOutput(buf: BsonBuffer^) extends ObjectOutput:
   private val start = openDocument(buf)
-  update def writeField(key: String)(using Raise[WriteFailure]): Output^{any, this} = new BsonValueOutput(buf, key)
+  update def writeField(key: String)(write: Output^ => Unit)(using Raise[WriteFailure]): Unit =
+    write(new BsonValueOutput(buf, key))
   update def finish(): Unit = closeDocument(buf, start)
 
 final class BsonListOutput(buf: BsonBuffer^) extends ListOutput:
   private val start = openDocument(buf)
   private var idx = 0
-  update def writeElement(): Output^{any, this} =
+  update def writeElement(write: Output^ => Unit): Unit =
     val key = idx.toString
     idx += 1
-    new BsonValueOutput(buf, key)
+    write(new BsonValueOutput(buf, key))
   update def finish(): Unit = closeDocument(buf, start)
 
 /**

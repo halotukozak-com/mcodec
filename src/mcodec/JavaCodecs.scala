@@ -72,12 +72,13 @@ trait JavaCodecs:
 
   given jCollectionCodec: [A: MCodec, C <: ju.Collection[A]] => (fac: JFactory[A, C]) => ListCodec[C]:
     def writeList(out: ListOutput^, value: C)(using Raise[WriteFailure]): Unit =
-      value.asScala.foreach(MCodec.write(out.writeElement(), _))
+      value.asScala.foreach(element => out.writeElement(MCodec.write(_, element)))
     def readList(in: ListInput^)(using Raise[ReadFailure]): C =
       val b = fac.newBuilder
       var idx = 0
       while in.hasNext do
-        b.add(withIndex(idx)(MCodec.read[A](in.nextElement())))
+        val at = idx
+        b.add(in.withElement(element => withIndex(at)(MCodec.read[A](element))))
         idx += 1
       b.result()
 
@@ -108,10 +109,8 @@ trait JavaCodecs:
 
   given jMapCodec: [K: MKeyCodec as kc, V: MCodec, M <: ju.Map[K, V]] => (fac: JMapFactory[K, V, M]) => ObjectCodec[M]:
     def writeObject(out: ObjectOutput^, m: M)(using Raise[WriteFailure]): Unit =
-      m.asScala.foreach((k, v) => MCodec.write(out.writeField(kc.writeKey(k)), v))
+      m.asScala.foreach((k, v) => out.writeField(kc.writeKey(k))(MCodec.write(_, v)))
     def readObject(in: ObjectInput^)(using Raise[ReadFailure]): M =
       val b = fac.newBuilder
-      while in.hasNext do
-        val f = in.nextField()
-        b.put(kc.readKey(f.fieldName), withKey(f.fieldName)(MCodec.read[V](f)))
+      while in.hasNext do in.withField[Unit](f => b.put(kc.readKey(f.fieldName), withKey(f.fieldName)(MCodec.read[V](f))))
       b.result()

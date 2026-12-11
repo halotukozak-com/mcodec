@@ -15,6 +15,10 @@ object McodecCodecs:
 
   private given MCodec[Position] = MCodec.derived
   private given MCodec[Geometry] = MCodec.derived
+  // Throws straight away, like the other libraries do, so the benchmark does not pay for an `either` they do not
+  private given Raise[ReadFailure] = failure => throw failure
+  private given Raise[WriteFailure] = failure => throw failure
+
   private given MCodec[Feature] = MCodec.derived
   private given MCodec[FeatureCollection] = MCodec.derived
 
@@ -24,8 +28,8 @@ object McodecCodecs:
   private given MCodec[Primitives] = MCodec.derived
 
   private def codec[A](using c: MCodec[A]): JsonCodec[A] = new JsonCodec[A]:
-    def encode(value: A): String = either(Json.write(value)).fold(failure => throw failure, identity)
-    def decode(json: String): A = either(Json.read[A](json)).fold(failure => throw failure, identity)
+    def encode(value: A): String = Json.write(value)
+    def decode(json: String): A = Json.read[A](json)
 
   val primitives: JsonCodec[Primitives] = codec
   val company: JsonCodec[Company] = codec

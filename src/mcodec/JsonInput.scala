@@ -278,11 +278,11 @@ final class JsonListInput(reader: JsonReader^) extends ListInput:
       ended = true
       false
 
-  update def nextElement()(using Raise[ReadFailure]): Input^{any, this} = elem
+  update def withElement[R](f: Input^ => R)(using Raise[ReadFailure]): R = f(elem)
 
 final class JsonFieldInput(reader: JsonReader^) extends JsonInput(reader), FieldInput:
   // Mutable so JsonObjectInput can reuse one instance per object; a FieldInput is only
-  // valid until the next nextField()/hasNext() on its ObjectInput.
+  // valid until the next withField/hasNext on its ObjectInput.
   var fieldName: String = ""
 
 final class JsonObjectInput(reader: JsonReader^) extends ObjectInput:
@@ -305,13 +305,8 @@ final class JsonObjectInput(reader: JsonReader^) extends ObjectInput:
       ended = true
       false
 
-  update def nextField()(using Raise[ReadFailure]): FieldInput^{any, this} =
+  update def withField[R](f: FieldInput^ => R)(using Raise[ReadFailure]): R =
     val name = reader.readRawString()
     reader.consume(':')
     field.fieldName = name
-    field
-
-  update def getNextNamedField(name: String)(using Raise[ReadFailure]): FieldInput^{any, this} =
-    val f = nextField()
-    if f.fieldName == name then f
-    else raise(ReadFailure(s"expected field '$name' but got '${f.fieldName}'"))
+    f(field)

@@ -57,28 +57,23 @@ trait SequentialInput extends caps.Stateful, caps.ExclusiveCapability:
 
 trait ListInput extends SequentialInput:
   /**
-   * The next element. Must be fully consumed before the next `nextElement()` / `hasNext` call —
-   * backends may hand back a single reused instance.
+   * Reads the next element inside `f`. The element cannot outlive the call: capture checking rejects returning it from
+   * `f` or storing it in an outer variable, so a stale element is never used by mistake.
    */
-  update def nextElement()(using Raise[ReadFailure]): Input^{any, this}
-  update def skipRemaining()(using Raise[ReadFailure]): Unit = while hasNext do nextElement().skip()
+  update def withElement[R](f: Input^ => R)(using Raise[ReadFailure]): R
+  update def skipRemaining()(using Raise[ReadFailure]): Unit = while hasNext do withElement(_.skip())
 
 trait ObjectInput extends SequentialInput:
-  /**
-   * The next field. The returned [[FieldInput]] must be fully consumed before the next
-   * `nextField()` / `hasNext` call — backends are free to hand back a single reused instance,
-   * so holding one across iteration steps is unsupported.
-   */
-  update def nextField()(using Raise[ReadFailure]): FieldInput^{any, this}
+  /** Reads the next field inside `f`. As with [[ListInput.withElement]], the field cannot outlive the call. */
+  update def withField[R](f: FieldInput^ => R)(using Raise[ReadFailure]): R
 
-  /**
-   * Reads the next field inside `f`. Unlike [[nextField]], the field cannot outlive the call: capture checking rejects
-   * returning it from `f` or storing it in an outer variable, so a stale field is never used by mistake.
-   */
-  update def withField[R](f: FieldInput^ => R)(using Raise[ReadFailure]): R = f(nextField())
-  def peekField(name: String)(using Raise[ReadFailure]): Option[FieldInput^{any, this}] = None
-  update def getNextNamedField(name: String)(using Raise[ReadFailure]): FieldInput^{any, this}
-  update def skipRemaining()(using Raise[ReadFailure]): Unit = while hasNext do nextField().skip()
+  /** Reads the next field inside `f`, which must be the one called `name`. */
+  update def withNamedField[R](name: String)(f: FieldInput^ => R)(using Raise[ReadFailure]): R =
+    withField: field =>
+      if field.fieldName == name then f(field)
+      else raise(ReadFailure(s"expected field '$name' but got '${field.fieldName}'"))
+
+  update def skipRemaining()(using Raise[ReadFailure]): Unit = while hasNext do withField(_.skip())
 
 trait FieldInput extends Input:
   def fieldName: String
