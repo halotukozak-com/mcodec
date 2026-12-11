@@ -42,7 +42,7 @@ object CapturedValue:
         while li.hasNext do b += li.withElement(capture(_))
         CList(b.result())
       case JsonToken.Str => CString(j.readString())
-      case JsonToken.Bool => CBoolean(j.readSimple().readBoolean())
+      case JsonToken.Bool => CBoolean(j.readBoolean())
       case JsonToken.Num => CNumber(j.rawNumber())
 
   // Generic fallback: backend-neutral capture using peekKind + the public Input API. Eager (no live cursor).
@@ -60,16 +60,16 @@ object CapturedValue:
         val b = Vector.newBuilder[CapturedValue]
         while li.hasNext do b += li.withElement(capture(_))
         CList(b.result())
-      case InputKind.String => CString(in.readSimple().readString())
-      case InputKind.Boolean => CBoolean(in.readSimple().readBoolean())
+      case InputKind.String => CString(in.readString())
+      case InputKind.Boolean => CBoolean(in.readBoolean())
       case InputKind.Number =>
-        // No raw lexeme on a generic SimpleInput. BigDecimal preserves both integral and fractional
+        // No raw lexeme on a generic Input. BigDecimal preserves both integral and fractional
         // numbers losslessly; CapturedInput re-parses the lexeme per the consumer's typed read.
-        CNumber(in.readSimple().readBigDecimal().toString)
+        CNumber(in.readBigDecimal().toString)
 
 // Replays a captured value as an Input. Simple values re-parse their snapshot lazily per the
 // typed read the consumer chooses (number lexeme is re-parsed to Int/Long/Double/BigInt/BigDecimal).
-class CapturedInput(value: CapturedValue) extends InputAndSimpleInput:
+class CapturedInput(value: CapturedValue) extends Input:
   import CapturedValue.*
 
   private def mismatch(expected: String)(using Raise[ReadFailure]): Nothing =

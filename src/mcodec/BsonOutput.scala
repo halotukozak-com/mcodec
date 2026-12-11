@@ -64,7 +64,15 @@ trait BsonExtOutput extends Output:
  */
 final class BsonRootOutput(buf: BsonBuffer^) extends Output:
   update def writeNull()(using Raise[WriteFailure]): Unit = raise(WriteFailure("BSON requires a document at the top level, got null"))
-  update def writeSimple()(using Raise[WriteFailure]): SimpleOutput^{any, this} = raise(WriteFailure("BSON requires a document at the top level, got a scalar value"))
+  private def notADocument()(using Raise[WriteFailure]): Nothing =
+    raise(WriteFailure("BSON requires a document at the top level, got a scalar value"))
+  update def writeString(str: String)(using Raise[WriteFailure]): Unit = notADocument()
+  update def writeBoolean(b: Boolean)(using Raise[WriteFailure]): Unit = notADocument()
+  update def writeInt(i: Int)(using Raise[WriteFailure]): Unit = notADocument()
+  update def writeLong(l: Long)(using Raise[WriteFailure]): Unit = notADocument()
+  update def writeDouble(d: Double)(using Raise[WriteFailure]): Unit = notADocument()
+  update def writeBigInt(b: BigInt)(using Raise[WriteFailure]): Unit = notADocument()
+  update def writeBigDecimal(b: BigDecimal)(using Raise[WriteFailure]): Unit = notADocument()
   update def writeList()(using Raise[WriteFailure]): ListOutput^{any, this} = raise(WriteFailure("BSON requires a document at the top level, got a list/array"))
   update def writeObject()(using Raise[WriteFailure]): ObjectOutput^{any, this} = new BsonObjectOutput(buf)
 
@@ -100,7 +108,7 @@ final class BsonListOutput(buf: BsonBuffer^) extends ListOutput:
  * — the tag precedes the name, but we only learn the type once the codec calls one of the `write*`
  * methods below. So the tag + name are emitted lazily, on first write.
  */
-final class BsonValueOutput(buf: BsonBuffer^, name: String) extends OutputAndSimpleOutput, BsonExtOutput:
+final class BsonValueOutput(buf: BsonBuffer^, name: String) extends Output, BsonExtOutput:
   private update def tag(t: Int)(using Raise[WriteFailure]): Unit =
     buf.write(t)
     writeCString(buf, name)

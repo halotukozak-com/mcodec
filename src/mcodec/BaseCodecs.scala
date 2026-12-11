@@ -17,9 +17,9 @@ trait NullSafeCodec[T] extends MCodec[T]:
 trait SimpleCodec[T] extends NullSafeCodec[T]:
   def readSimple(input: SimpleInput^)(using Raise[ReadFailure]): T
   def writeSimple(output: SimpleOutput^, value: T)(using Raise[WriteFailure]): Unit
-  final def readNonNull(input: Input^)(using Raise[ReadFailure]): T = readSimple(input.readSimple())
+  final def readNonNull(input: Input^)(using Raise[ReadFailure]): T = readSimple(input)
   final def writeNonNull(output: Output^, value: T)(using Raise[WriteFailure]): Unit =
-    writeSimple(output.writeSimple(), value)
+    writeSimple(output, value)
 
 trait ListCodec[T] extends NullSafeCodec[T]:
   def readList(input: ListInput^)(using Raise[ReadFailure]): T

@@ -59,7 +59,7 @@ private def newline(sb: StringBuilder, indent: Int, depth: Int): Unit =
       i -= 1
 
 /** Writes JSON into `sb`; `indent` spaces per nesting level, or compact output when it is 0. */
-final class JsonOutput(sb: StringBuilder, indent: Int, depth: Int) extends OutputAndSimpleOutput:
+final class JsonOutput(sb: StringBuilder, indent: Int, depth: Int) extends Output:
   def this(sb: StringBuilder) = this(sb, 0, 0)
 
   update def writeNull()(using Raise[WriteFailure]): Unit =

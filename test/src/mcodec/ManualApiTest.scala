@@ -37,13 +37,13 @@ class ManualApiTest extends munit.FunSuite, JsonConv:
     given ListCodec[Pair]:
       def readList(in: ListInput^)(using Raise[ReadFailure]): Pair =
         assert(in.hasNext)
-        val a = in.withElement(_.readSimple().readInt())
+        val a = in.withElement(_.readInt())
         assert(in.hasNext)
-        val b = in.withElement(_.readSimple().readInt())
+        val b = in.withElement(_.readInt())
         Pair(a, b)
       def writeList(out: ListOutput^, p: Pair)(using Raise[WriteFailure]): Unit =
-        out.writeElement(_.writeSimple().writeInt(p.a))
-        out.writeElement(_.writeSimple().writeInt(p.b))
+        out.writeElement(_.writeInt(p.a))
+        out.writeElement(_.writeInt(p.b))
     assertEquals(Pair(1, 2).toJson, "[1,2]")
     assertEquals(fromJson[Pair]("[1,2]"), Pair(1, 2))
 
@@ -51,9 +51,9 @@ class ManualApiTest extends munit.FunSuite, JsonConv:
     given ObjectCodec[Wrap]:
       def readObject(in: ObjectInput^)(using Raise[ReadFailure]): Wrap =
         assert(in.hasNext)
-        Wrap(in.withField(_.readSimple().readInt()))
+        Wrap(in.withField(_.readInt()))
       def writeObject(out: ObjectOutput^, w: Wrap)(using Raise[WriteFailure]): Unit =
-        out.writeField("n")(_.writeSimple().writeInt(w.n))
+        out.writeField("n")(_.writeInt(w.n))
     assertEquals(Wrap(5).toJson, "{\"n\":5}")
     assertEquals(fromJson[Wrap]("{\"n\":5}"), Wrap(5))
 

@@ -20,4 +20,4 @@ class WithFieldTest extends munit.FunSuite:
   test("withField returns the result of the callback"):
     val obj = JsonBackend.input("""{"n":42}""").readObject()
     assert(obj.hasNext)
-    assertEquals(obj.withField(_.readSimple().readInt()), 42)
+    assertEquals(obj.withField(_.readInt()), 42)

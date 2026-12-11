@@ -12,15 +12,18 @@ An `MCodec[T]` never names a format. It reads from an abstract
 
 ## The `Input` / `Output` model
 
-`Output` offers three things to write:
+`Output` offers these ways to write:
 
 - `writeNull()`
-- `writeSimple(): SimpleOutput`, then one of `writeString` / `writeInt` / `writeLong` / `writeDouble` /
-  `writeBoolean` / `writeBigInt` / `writeBigDecimal` (`writeByte`, `writeChar`, `writeBinary`, … sit on top of those)
+- a scalar, directly: `writeString` / `writeInt` / `writeLong` / `writeDouble` / `writeBoolean` / `writeBigInt` /
+  `writeBigDecimal` (`writeByte`, `writeChar`, `writeBinary`, … sit on top of those)
 - `writeList(): ListOutput` and `writeObject(): ObjectOutput`, sequential writers you feed elements or named fields
 
-`Input` mirrors it: `readNull()`, `readSimple()`, `readList()`, `readObject()`, `skip()`, and `peekKind()`, which
+`Input` mirrors it: `readNull()`, the scalar reads (`readString()`, `readInt()`, …), `readList()`, `readObject()`, `skip()`, and `peekKind()`, which
 probes the next value's kind without consuming it and is used by `@flatten` and `@outOfOrder`.
+
+The scalar methods sit in `SimpleInput` and `SimpleOutput`, which `Input` and `Output` extend. `SimpleCodec` takes the
+narrow types, so a scalar codec cannot reach for `readList()` by mistake.
 
 A product codec calls `output.writeObject()`, writes each field by name, and closes it. A collection codec calls
 `writeList()`. Reading walks `ObjectInput` / `ListInput` with `hasNext`, `withField`, and `withElement`; writing uses `writeField` and
@@ -73,6 +76,6 @@ BSON has no bare top-level scalar or array, so `Bson.write` needs a `T` that enc
 
 ## Writing your own backend
 
-Implement `Input` and `Output`. The `InputAndSimpleInput` / `OutputAndSimpleOutput` helper traits fold the simple
+Implement `Input` and `Output`. The `Input` / `Output` helper traits fold the simple
 readers and writers in when your format doesn't split them out. Every existing `MCodec[T]` then works against your
 backend as is.

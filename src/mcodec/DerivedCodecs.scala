@@ -221,7 +221,7 @@ final class FlatSumCodec[T](
     val idx = ordinalOf(value)
     val _ = guardChecked
     if out.wantsDeclaredSize then out.declareSize(1 + bodySize(value))
-    out.writeField(caseFieldName)(_.writeSimple().writeString(caseNames(idx)))
+    out.writeField(caseFieldName)(_.writeString(caseNames(idx)))
     codecs(idx) match
       case p: ProductCodec[Any @unchecked] => p.writeFieldsOnly(out, value)
       case _: SingletonCodec[Any @unchecked] => ()
@@ -234,7 +234,7 @@ final class FlatSumCodec[T](
       var caseName: String | Null = null
       while in.hasNext do
         in.withField[Unit]: f =>
-          if f.fieldName == caseFieldName then caseName = f.readSimple().readString()
+          if f.fieldName == caseFieldName then caseName = f.readString()
           else buf += (f.fieldName -> CapturedValue.capture(f)): Unit
       val idx = caseName match
         case null => defaultCaseIdx

@@ -8,20 +8,20 @@ import MValue.*
 class IoContractExtTest extends munit.FunSuite:
 
   // ---- InMemory harness ----
-  private def imHarvest(write: SimpleOutput^ => Unit): MValue =
-    InMemoryBackend.encode(out => write(out.writeSimple()))
+  private def imHarvest(write: Output^ => Unit): MValue =
+    InMemoryBackend.encode(out => write(out))
 
-  private def imRead[A](v: MValue)(read: SimpleInput^ => A): A =
-    InMemoryBackend.input(v).readSimple().pipeRead(read)
+  private def imRead[A](v: MValue)(read: Input^ => A): A =
+    InMemoryBackend.input(v).pipeRead(read)
 
-  extension (in: SimpleInput^) private def pipeRead[A](read: SimpleInput^ => A): A = read(in)
+  extension (in: Input^) private def pipeRead[A](read: Input^ => A): A = read(in)
 
   // ---- JSON harness ----
-  private def jsonHarvest(write: SimpleOutput^ => Unit): String =
-    JsonBackend.encode(out => write(out.writeSimple()))
+  private def jsonHarvest(write: Output^ => Unit): String =
+    JsonBackend.encode(out => write(out))
 
-  private def jsonRead[A](s: String)(read: SimpleInput^ => A): A =
-    JsonBackend.input(s).readSimple().pipeRead(read)
+  private def jsonRead[A](s: String)(read: Input^ => A): A =
+    JsonBackend.input(s).pipeRead(read)
 
   // ===== Byte =====
   test("Byte round-trips via InMemory at boundaries"):

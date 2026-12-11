@@ -22,7 +22,7 @@ enum MValue:
 import MValue.*
 import halotukozak.commons.raise.*
 
-final class InMemoryOutput(sink: MValue => Unit) extends OutputAndSimpleOutput:
+final class InMemoryOutput(sink: MValue => Unit) extends Output:
   update def writeNull()(using Raise[WriteFailure]): Unit = sink(MNull)
   update def writeString(str: String)(using Raise[WriteFailure]): Unit = sink(MString(str))
   update def writeBoolean(b: Boolean)(using Raise[WriteFailure]): Unit = sink(MBool(b))
@@ -45,7 +45,7 @@ final class InMemoryObjectOutput(sink: MValue => Unit) extends ObjectOutput:
     write(new InMemoryOutput(v => buffer += (key -> v)))
   update def finish(): Unit = sink(MObj(buffer.result()))
 
-class InMemoryInput(value: MValue) extends InputAndSimpleInput:
+class InMemoryInput(value: MValue) extends Input:
   private def mismatch(expected: String): Nothing =
     raise(ReadFailure(s"expected $expected but got ${value.toString}"))
 
@@ -125,7 +125,7 @@ object InMemoryBackend extends Backend:
   def input(repr: Repr): Input^ = new InMemoryInput(repr)
 
 // JSON declareSize is a no-op; this fixture captures declared sizes so exact element counts are observable.
-final class RecordingOutput(sink: MValue => Unit, record: Int => Unit) extends OutputAndSimpleOutput:
+final class RecordingOutput(sink: MValue => Unit, record: Int => Unit) extends Output:
   update def writeNull()(using Raise[WriteFailure]): Unit = sink(MNull)
   update def writeString(str: String)(using Raise[WriteFailure]): Unit = sink(MString(str))
   update def writeBoolean(b: Boolean)(using Raise[WriteFailure]): Unit = sink(MBool(b))
