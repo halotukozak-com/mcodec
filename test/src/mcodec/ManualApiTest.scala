@@ -28,8 +28,8 @@ class ManualApiTest extends munit.FunSuite, JsonConv:
 
   test("SimpleCodec round-trips with bare-number wire"):
     given SimpleCodec[Wrap]:
-      def readSimple(in: SimpleInput^)(using Raise[ReadFailure]): Wrap = Wrap(in.readInt())
-      def writeSimple(out: SimpleOutput^, w: Wrap)(using Raise[WriteFailure]): Unit = out.writeInt(w.n)
+      def readSimple(in: Input^)(using Raise[ReadFailure]): Wrap = Wrap(in.readInt())
+      def writeSimple(out: Output^, w: Wrap)(using Raise[WriteFailure]): Unit = out.writeInt(w.n)
     assertEquals(Wrap(5).toJson, "5")
     assertEquals(fromJson[Wrap]("5"), Wrap(5))
 
@@ -37,13 +37,13 @@ class ManualApiTest extends munit.FunSuite, JsonConv:
     given ListCodec[Pair]:
       def readList(in: ListInput^)(using Raise[ReadFailure]): Pair =
         assert(in.hasNext)
-        val a = in.withElement(_.readSimple().readInt())
+        val a = in.withElement(_.readInt())
         assert(in.hasNext)
-        val b = in.withElement(_.readSimple().readInt())
+        val b = in.withElement(_.readInt())
         Pair(a, b)
       def writeList(out: ListOutput^, p: Pair)(using Raise[WriteFailure]): Unit =
-        out.writeElement(_.writeSimple().writeInt(p.a))
-        out.writeElement(_.writeSimple().writeInt(p.b))
+        out.writeElement(_.writeInt(p.a))
+        out.writeElement(_.writeInt(p.b))
     assertEquals(Pair(1, 2).toJson, "[1,2]")
     assertEquals(fromJson[Pair]("[1,2]"), Pair(1, 2))
 
@@ -51,16 +51,16 @@ class ManualApiTest extends munit.FunSuite, JsonConv:
     given ObjectCodec[Wrap]:
       def readObject(in: ObjectInput^)(using Raise[ReadFailure]): Wrap =
         assert(in.hasNext)
-        Wrap(in.withField(_.readSimple().readInt()))
+        Wrap(in.withField(_.readInt()))
       def writeObject(out: ObjectOutput^, w: Wrap)(using Raise[WriteFailure]): Unit =
-        out.writeField("n")(_.writeSimple().writeInt(w.n))
+        out.writeField("n")(_.writeInt(w.n))
     assertEquals(Wrap(5).toJson, "{\"n\":5}")
     assertEquals(fromJson[Wrap]("{\"n\":5}"), Wrap(5))
 
   test("a string-keyed SimpleCodec uses a quoted-string wire"):
     given SimpleCodec[Wrap]:
-      def readSimple(in: SimpleInput^)(using Raise[ReadFailure]): Wrap = Wrap(in.readString().toInt)
-      def writeSimple(out: SimpleOutput^, w: Wrap)(using Raise[WriteFailure]): Unit = out.writeString(w.n.toString)
+      def readSimple(in: Input^)(using Raise[ReadFailure]): Wrap = Wrap(in.readString().toInt)
+      def writeSimple(out: Output^, w: Wrap)(using Raise[WriteFailure]): Unit = out.writeString(w.n.toString)
     assertEquals(Wrap(5).toJson, "\"5\"")
     assertEquals(fromJson[Wrap]("\"5\""), Wrap(5))
 

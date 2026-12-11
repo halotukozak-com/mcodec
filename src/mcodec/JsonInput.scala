@@ -217,7 +217,7 @@ final class JsonReader(s: String) extends caps.Mutable:
       true
     else false
 
-class JsonInput(reader: JsonReader^) extends InputAndSimpleInput:
+class JsonInput(reader: JsonReader^) extends Input:
   update def readNull()(using Raise[ReadFailure]): Boolean = reader.readNull()
 
   update def readBoolean()(using Raise[ReadFailure]): Boolean = reader.readBoolean()

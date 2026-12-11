@@ -76,7 +76,7 @@ private def fromHalf(h: Int): Float =
     else sign | ((exp - 15 + 127) << 23) | (mant << 13)
   java.lang.Float.intBitsToFloat(bits)
 
-final class CborOutput(out: ByteArrayOutputStream^) extends OutputAndSimpleOutput:
+final class CborOutput(out: ByteArrayOutputStream^) extends Output:
 
   update def writeNull()(using Raise[WriteFailure]): Unit = out.write(0xf6)
 

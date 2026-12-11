@@ -69,7 +69,7 @@ final class CborReader(bytes: Array[Byte]^{}) extends caps.Mutable:
   private[mcodec] def finishTopLevel()(using Raise[ReadFailure]): Unit =
     if pos < bytes.length then raise(ReadFailure("trailing data after top-level value"))
 
-class CborInput(reader: CborReader^) extends InputAndSimpleInput:
+class CborInput(reader: CborReader^) extends Input:
 
   update def readNull()(using Raise[ReadFailure]): Boolean =
     if reader.peekU8() == 0xf6 then

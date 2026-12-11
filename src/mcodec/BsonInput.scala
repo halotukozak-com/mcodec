@@ -82,9 +82,16 @@ trait BsonExtInput extends Input:
 final class BsonRootInput(reader: BsonReader^) extends Input:
   // Every NullSafeCodec.read probes readNull() unconditionally before dispatching to the
   // shape-specific read — a BSON document itself is never the null sentinel, so this must
-  // report false rather than throw (unlike readSimple/readList, which really are illegal here).
+  // report false rather than throw (unlike the scalar reads and readList, which really are illegal here).
   update def readNull()(using Raise[ReadFailure]): Boolean = false
-  update def readSimple()(using Raise[ReadFailure]): SimpleInput^{any, this} = raise(ReadFailure("BSON requires a document at the top level"))
+  private def notADocument()(using Raise[ReadFailure]): Nothing = raise(ReadFailure("BSON requires a document at the top level"))
+  update def readString()(using Raise[ReadFailure]): String = notADocument()
+  update def readBoolean()(using Raise[ReadFailure]): Boolean = notADocument()
+  update def readInt()(using Raise[ReadFailure]): Int = notADocument()
+  update def readLong()(using Raise[ReadFailure]): Long = notADocument()
+  update def readDouble()(using Raise[ReadFailure]): Double = notADocument()
+  update def readBigInt()(using Raise[ReadFailure]): BigInt = notADocument()
+  update def readBigDecimal()(using Raise[ReadFailure]): BigDecimal = notADocument()
   update def readList()(using Raise[ReadFailure]): ListInput^{any, this} = raise(ReadFailure("BSON requires a document at the top level"))
   update def readObject()(using Raise[ReadFailure]): ObjectInput^{any, this} = new BsonObjectInput(reader)
   update def skip()(using Raise[ReadFailure]): Unit = readObject().skipRemaining()
@@ -127,7 +134,7 @@ final class BsonListInput(reader: BsonReader^) extends ListInput:
   update def hasNext(using Raise[ReadFailure]): Boolean = objIn.hasNext
   update def withElement[R](f: Input^ => R)(using Raise[ReadFailure]): R = objIn.withField(f)
 
-class BsonValueInput(reader: BsonReader^, tag: Int) extends InputAndSimpleInput, BsonExtInput:
+class BsonValueInput(reader: BsonReader^, tag: Int) extends Input, BsonExtInput:
   private def mismatch(expected: String)(using Raise[ReadFailure]): Nothing =
     raise(ReadFailure(f"expected BSON $expected, got type tag 0x$tag%02x"))
 

@@ -7,11 +7,7 @@ import halotukozak.commons.raise.*
 
 trait Output extends caps.Stateful, caps.ExclusiveCapability:
   update def writeNull()(using Raise[WriteFailure]): Unit
-  update def writeSimple()(using Raise[WriteFailure]): SimpleOutput^{any, this}
-  update def writeList()(using Raise[WriteFailure]): ListOutput^{any, this}
-  update def writeObject()(using Raise[WriteFailure]): ObjectOutput^{any, this}
 
-trait SimpleOutput extends caps.Stateful, caps.ExclusiveCapability:
   update def writeString(str: String)(using Raise[WriteFailure]): Unit
   update def writeBoolean(b: Boolean)(using Raise[WriteFailure]): Unit
   update def writeInt(i: Int)(using Raise[WriteFailure]): Unit
@@ -33,6 +29,10 @@ trait SimpleOutput extends caps.Stateful, caps.ExclusiveCapability:
   update def writeBinary(bytes: Array[Byte]^{})(using Raise[WriteFailure]): Unit =
     writeString(java.util.Base64.getEncoder.nn.encodeToString(bytes).nn)
 
+  update def writeList()(using Raise[WriteFailure]): ListOutput^{any, this}
+  update def writeObject()(using Raise[WriteFailure]): ObjectOutput^{any, this}
+
+
 trait SequentialOutput extends caps.Stateful, caps.ExclusiveCapability:
   update def finish(): Unit
   update def declareSize(size: Int): Unit = ()
@@ -52,6 +52,3 @@ trait ListOutput extends SequentialOutput:
 trait ObjectOutput extends SequentialOutput:
   /** Writes the field `key` inside `write`. The output cannot outlive the call. */
   update def writeField(key: String)(write: Output^ => Unit)(using Raise[WriteFailure]): Unit
-
-trait OutputAndSimpleOutput extends Output, SimpleOutput:
-  final update def writeSimple()(using Raise[WriteFailure]): SimpleOutput^{any, this} = this

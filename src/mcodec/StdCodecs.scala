@@ -11,67 +11,67 @@ import halotukozak.commons.raise.*
 
 trait StdCodecs extends LowPriorityStdCodecs:
   given intCodec: SimpleCodec[Int]:
-    def readSimple(in: SimpleInput^)(using Raise[ReadFailure]): Int = in.readInt()
-    def writeSimple(out: SimpleOutput^, v: Int)(using Raise[WriteFailure]): Unit = out.writeInt(v)
+    def readSimple(in: Input^)(using Raise[ReadFailure]): Int = in.readInt()
+    def writeSimple(out: Output^, v: Int)(using Raise[WriteFailure]): Unit = out.writeInt(v)
 
   given longCodec: SimpleCodec[Long]:
-    def readSimple(in: SimpleInput^)(using Raise[ReadFailure]): Long = in.readLong()
-    def writeSimple(out: SimpleOutput^, v: Long)(using Raise[WriteFailure]): Unit = out.writeLong(v)
+    def readSimple(in: Input^)(using Raise[ReadFailure]): Long = in.readLong()
+    def writeSimple(out: Output^, v: Long)(using Raise[WriteFailure]): Unit = out.writeLong(v)
 
   given doubleCodec: SimpleCodec[Double]:
-    def readSimple(in: SimpleInput^)(using Raise[ReadFailure]): Double = in.readDouble()
-    def writeSimple(out: SimpleOutput^, v: Double)(using Raise[WriteFailure]): Unit = out.writeDouble(v)
+    def readSimple(in: Input^)(using Raise[ReadFailure]): Double = in.readDouble()
+    def writeSimple(out: Output^, v: Double)(using Raise[WriteFailure]): Unit = out.writeDouble(v)
 
   given booleanCodec: SimpleCodec[Boolean]:
-    def readSimple(in: SimpleInput^)(using Raise[ReadFailure]): Boolean = in.readBoolean()
-    def writeSimple(out: SimpleOutput^, v: Boolean)(using Raise[WriteFailure]): Unit = out.writeBoolean(v)
+    def readSimple(in: Input^)(using Raise[ReadFailure]): Boolean = in.readBoolean()
+    def writeSimple(out: Output^, v: Boolean)(using Raise[WriteFailure]): Unit = out.writeBoolean(v)
 
   given stringCodec: SimpleCodec[String]:
-    def readSimple(in: SimpleInput^)(using Raise[ReadFailure]): String = in.readString()
-    def writeSimple(out: SimpleOutput^, v: String)(using Raise[WriteFailure]): Unit = out.writeString(v)
+    def readSimple(in: Input^)(using Raise[ReadFailure]): String = in.readString()
+    def writeSimple(out: Output^, v: String)(using Raise[WriteFailure]): Unit = out.writeString(v)
 
   given bigIntCodec: SimpleCodec[BigInt]:
-    def readSimple(in: SimpleInput^)(using Raise[ReadFailure]): BigInt = in.readBigInt()
-    def writeSimple(out: SimpleOutput^, v: BigInt)(using Raise[WriteFailure]): Unit = out.writeBigInt(v)
+    def readSimple(in: Input^)(using Raise[ReadFailure]): BigInt = in.readBigInt()
+    def writeSimple(out: Output^, v: BigInt)(using Raise[WriteFailure]): Unit = out.writeBigInt(v)
 
   given bigDecimalCodec: SimpleCodec[BigDecimal]:
-    def readSimple(in: SimpleInput^)(using Raise[ReadFailure]): BigDecimal = in.readBigDecimal()
-    def writeSimple(out: SimpleOutput^, v: BigDecimal)(using Raise[WriteFailure]): Unit = out.writeBigDecimal(v)
+    def readSimple(in: Input^)(using Raise[ReadFailure]): BigDecimal = in.readBigDecimal()
+    def writeSimple(out: Output^, v: BigDecimal)(using Raise[WriteFailure]): Unit = out.writeBigDecimal(v)
 
   given uuidCodec: SimpleCodec[ju.UUID]:
-    def readSimple(in: SimpleInput^)(using Raise[ReadFailure]): ju.UUID =
+    def readSimple(in: Input^)(using Raise[ReadFailure]): ju.UUID =
       try ju.UUID.fromString(in.readString())
       catch case e: IllegalArgumentException => raise(ReadFailure("invalid UUID", e))
-    def writeSimple(out: SimpleOutput^, v: ju.UUID)(using Raise[WriteFailure]): Unit = out.writeString(v.toString)
+    def writeSimple(out: Output^, v: ju.UUID)(using Raise[WriteFailure]): Unit = out.writeString(v.toString)
 
   given byteCodec: SimpleCodec[Byte]:
-    def readSimple(in: SimpleInput^)(using Raise[ReadFailure]): Byte = in.readByte()
-    def writeSimple(out: SimpleOutput^, v: Byte)(using Raise[WriteFailure]): Unit = out.writeByte(v)
+    def readSimple(in: Input^)(using Raise[ReadFailure]): Byte = in.readByte()
+    def writeSimple(out: Output^, v: Byte)(using Raise[WriteFailure]): Unit = out.writeByte(v)
 
   given shortCodec: SimpleCodec[Short]:
-    def readSimple(in: SimpleInput^)(using Raise[ReadFailure]): Short = in.readShort()
-    def writeSimple(out: SimpleOutput^, v: Short)(using Raise[WriteFailure]): Unit = out.writeShort(v)
+    def readSimple(in: Input^)(using Raise[ReadFailure]): Short = in.readShort()
+    def writeSimple(out: Output^, v: Short)(using Raise[WriteFailure]): Unit = out.writeShort(v)
 
   given charCodec: SimpleCodec[Char]:
-    def readSimple(in: SimpleInput^)(using Raise[ReadFailure]): Char = in.readChar()
-    def writeSimple(out: SimpleOutput^, v: Char)(using Raise[WriteFailure]): Unit = out.writeChar(v)
+    def readSimple(in: Input^)(using Raise[ReadFailure]): Char = in.readChar()
+    def writeSimple(out: Output^, v: Char)(using Raise[WriteFailure]): Unit = out.writeChar(v)
 
   given floatCodec: SimpleCodec[Float]:
-    def readSimple(in: SimpleInput^)(using Raise[ReadFailure]): Float = in.readFloat()
-    def writeSimple(out: SimpleOutput^, v: Float)(using Raise[WriteFailure]): Unit = out.writeFloat(v)
+    def readSimple(in: Input^)(using Raise[ReadFailure]): Float = in.readFloat()
+    def writeSimple(out: Output^, v: Float)(using Raise[WriteFailure]): Unit = out.writeFloat(v)
 
   // epoch millis; java.sql.Timestamp covered as Date subclass
   given dateCodec: SimpleCodec[ju.Date]:
-    def readSimple(in: SimpleInput^)(using Raise[ReadFailure]): ju.Date = new ju.Date(in.readTimestamp())
-    def writeSimple(out: SimpleOutput^, v: ju.Date)(using Raise[WriteFailure]): Unit = out.writeTimestamp(v.getTime)
+    def readSimple(in: Input^)(using Raise[ReadFailure]): ju.Date = new ju.Date(in.readTimestamp())
+    def writeSimple(out: Output^, v: ju.Date)(using Raise[WriteFailure]): Unit = out.writeTimestamp(v.getTime)
 
   given byteArrayCodec: SimpleCodec[Array[Byte]^{}]:
-    def readSimple(in: SimpleInput^)(using Raise[ReadFailure]): Array[Byte]^{} = in.readBinary()
-    def writeSimple(out: SimpleOutput^, v: Array[Byte]^{})(using Raise[WriteFailure]): Unit = out.writeBinary(v)
+    def readSimple(in: Input^)(using Raise[ReadFailure]): Array[Byte]^{} = in.readBinary()
+    def writeSimple(out: Output^, v: Array[Byte]^{})(using Raise[WriteFailure]): Unit = out.writeBinary(v)
 
   given symbolCodec: SimpleCodec[Symbol]:
-    def readSimple(in: SimpleInput^)(using Raise[ReadFailure]): Symbol = Symbol(in.readString())
-    def writeSimple(out: SimpleOutput^, v: Symbol)(using Raise[WriteFailure]): Unit = out.writeString(v.name)
+    def readSimple(in: Input^)(using Raise[ReadFailure]): Symbol = Symbol(in.readString())
+    def writeSimple(out: Output^, v: Symbol)(using Raise[WriteFailure]): Unit = out.writeString(v.name)
 
   given unitCodec: MCodec[Unit]:
     def read(in: Input^)(using Raise[ReadFailure]): Unit =

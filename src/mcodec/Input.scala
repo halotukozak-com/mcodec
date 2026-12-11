@@ -11,15 +11,10 @@ enum InputKind:
 trait Input extends caps.Stateful, caps.ExclusiveCapability:
   /** Returns true (and consumes the value) if it is null, otherwise returns false and leaves the cursor. */
   update def readNull()(using Raise[ReadFailure]): Boolean
-  update def readSimple()(using Raise[ReadFailure]): SimpleInput^{any, this}
   update def readList()(using Raise[ReadFailure]): ListInput^{any, this}
   update def readObject()(using Raise[ReadFailure]): ObjectInput^{any, this}
   update def skip()(using Raise[ReadFailure]): Unit
 
-  /** Non-consuming probe of the next value's kind. Used by `@flatten` and `@outOfOrder`. */
-  update def peekKind()(using Raise[ReadFailure]): InputKind
-
-trait SimpleInput extends caps.Stateful, caps.ExclusiveCapability:
   update def readString()(using Raise[ReadFailure]): String
   update def readBoolean()(using Raise[ReadFailure]): Boolean
   update def readInt()(using Raise[ReadFailure]): Int
@@ -51,6 +46,10 @@ trait SimpleInput extends caps.Stateful, caps.ExclusiveCapability:
     // A fresh array nobody else holds. `caps.freeze` would say the same, but it fails under scoverage instrumentation.
     java.util.Base64.getDecoder.nn.decode(readString()).nn.asInstanceOf[Array[Byte]^{}]
 
+  /** Non-consuming probe of the next value's kind. Used by `@flatten` and `@outOfOrder`. */
+  update def peekKind()(using Raise[ReadFailure]): InputKind
+
+
 trait SequentialInput extends caps.Stateful, caps.ExclusiveCapability:
   update def hasNext(using Raise[ReadFailure]): Boolean
   update def skipRemaining()(using Raise[ReadFailure]): Unit
@@ -77,6 +76,3 @@ trait ObjectInput extends SequentialInput:
 
 trait FieldInput extends Input:
   def fieldName: String
-
-trait InputAndSimpleInput extends Input, SimpleInput:
-  final update def readSimple()(using Raise[ReadFailure]): SimpleInput^{any, this} = this

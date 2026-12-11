@@ -221,7 +221,7 @@ final class FlatSumCodec[T](
     val idx = ordinalOf(value)
     val _ = guardChecked
     if out.wantsDeclaredSize then out.declareSize(1 + bodySize(value))
-    out.writeField(caseFieldName)(_.writeSimple().writeString(caseNames(idx)))
+    out.writeField(caseFieldName)(_.writeString(caseNames(idx)))
     codecs(idx) match
       case p: ProductCodec[Any @unchecked] => p.writeFieldsOnly(out, value)
       case _: SingletonCodec[Any @unchecked] => ()
@@ -234,7 +234,7 @@ final class FlatSumCodec[T](
       var caseName: String | Null = null
       while in.hasNext do
         in.withField[Unit]: f =>
-          if f.fieldName == caseFieldName then caseName = f.readSimple().readString()
+          if f.fieldName == caseFieldName then caseName = f.readString()
           else buf += (f.fieldName -> CapturedValue.capture(f)): Unit
       val idx = caseName match
         case null => defaultCaseIdx
@@ -258,9 +258,9 @@ final class EnumStringCodec[T](
   private lazy val values: Array[Any]^{} = caps.freeze(caseCodecs.map:
     case s: SingletonCodec[?] => s.value
     case _ => throw ReadFailure(s"$typeName: @stringEnum requires every case to be a singleton"))
-  def writeSimple(out: SimpleOutput^, value: T)(using Raise[WriteFailure]): Unit =
+  def writeSimple(out: Output^, value: T)(using Raise[WriteFailure]): Unit =
     out.writeString(caseNames(ordinalOf(value)))
-  def readSimple(in: SimpleInput^)(using Raise[ReadFailure]): T =
+  def readSimple(in: Input^)(using Raise[ReadFailure]): T =
     val s = in.readString()
     val idx = caseNames.indexOf(s)
     if idx < 0 then raise(ReadFailure(s"$typeName: unknown case $s"))
