@@ -12,13 +12,13 @@ object Json extends Format[String]:
     reader.finishTopLevel()
     value
 
-  def write[T: MCodec as codec](value: T): String =
+  def write[T: MCodec as codec](value: T)(using Raise[WriteFailure]): String =
     val sb = new StringBuilder(512)
     codec.write(new JsonOutput(sb), value)
     sb.toString
 
   /** Like [[write]], but with `indent` spaces per nesting level and a newline between elements. */
-  def writePretty[T: MCodec as codec](value: T, indent: Int = 2): String =
+  def writePretty[T: MCodec as codec](value: T, indent: Int = 2)(using Raise[WriteFailure]): String =
     require(indent > 0, "indent must be positive")
     val sb = new StringBuilder(512)
     codec.write(new JsonOutput(sb, indent, 0), value)
@@ -34,5 +34,5 @@ object Json extends Format[String]:
     read[T](sb.toString)
 
   /** Writes the compact JSON for `value` to `writer`. The text is built in memory first. */
-  def writeTo[T: MCodec](value: T, writer: java.io.Writer): Unit =
+  def writeTo[T: MCodec](value: T, writer: java.io.Writer)(using Raise[WriteFailure]): Unit =
     writer.write(write(value))

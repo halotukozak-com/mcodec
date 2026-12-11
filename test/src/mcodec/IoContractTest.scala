@@ -12,15 +12,15 @@ class IoContractTest extends munit.FunSuite:
 
   given intCodec: MCodec[Int] = new SimpleCodec[Int]:
     def readSimple(in: SimpleInput^)(using Raise[ReadFailure]): Int = in.readInt()
-    def writeSimple(out: SimpleOutput^, v: Int): Unit = out.writeInt(v)
+    def writeSimple(out: SimpleOutput^, v: Int)(using Raise[WriteFailure]): Unit = out.writeInt(v)
 
   given stringCodec: MCodec[String] = new SimpleCodec[String]:
     def readSimple(in: SimpleInput^)(using Raise[ReadFailure]): String = in.readString()
-    def writeSimple(out: SimpleOutput^, v: String): Unit = out.writeString(v)
+    def writeSimple(out: SimpleOutput^, v: String)(using Raise[WriteFailure]): Unit = out.writeString(v)
 
   final case class Pair(a: Int, b: String)
   given pairCodec: MCodec[Pair] = new ObjectCodec[Pair]:
-    def writeObject(o: ObjectOutput^, v: Pair): Unit =
+    def writeObject(o: ObjectOutput^, v: Pair)(using Raise[WriteFailure]): Unit =
       intCodec.write(o.writeField("a"), v.a)
       stringCodec.write(o.writeField("b"), v.b)
     def readObject(i: ObjectInput^)(using Raise[ReadFailure]): Pair =
@@ -109,7 +109,7 @@ class IoContractTest extends munit.FunSuite:
   test("ERR-01: a failing write throws WriteFailure"):
     val boom = new SimpleCodec[Int]:
       def readSimple(in: SimpleInput^)(using Raise[ReadFailure]): Int = in.readInt()
-      def writeSimple(out: SimpleOutput^, v: Int): Unit = throw WriteFailure("boom")
+      def writeSimple(out: SimpleOutput^, v: Int)(using Raise[WriteFailure]): Unit = throw WriteFailure("boom")
     intercept[WriteFailure](InMemoryBackend.encode(boom.write(_, 1)))
 
   test("ERR-01: reading a wire null for a non-null codec throws ReadFailure"):

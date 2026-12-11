@@ -15,6 +15,7 @@ Overrides a field label, or an ADT case label in the discriminator:
 
 ```scala
 import halotukozak.mcodec.*
+import halotukozak.commons.raise.*
 import halotukozak.made.annotation.name
 
 case class User(@name("user_name") name: String, age: Int) derives MCodec
@@ -22,8 +23,8 @@ case class User(@name("user_name") name: String, age: Int) derives MCodec
 enum Shape derives MCodec:
   @name("circ") case Circle(radius: Double)
 
-Json.write(User("bob", 30))            // {"user_name":"bob","age":30}
-Json.write[Shape](Shape.Circle(2.0))   // {"circ":{"radius":2.0}}
+either(Json.write(User("bob", 30)))            // Right({"user_name":"bob","age":30})
+either(Json.write[Shape](Shape.Circle(2.0)))   // Right({"circ":{"radius":2.0}})
 ```
 
 Reads accept the renamed label. The Scala-side name stays as written.
@@ -40,7 +41,7 @@ import halotukozak.made.annotation.transparent
 
 @transparent case class Email(value: String) derives MCodec
 
-Json.write(Email("a@b.com"))    // "a@b.com"
+either(Json.write(Email("a@b.com")))    // Right("a@b.com")
 either(Json.read[Email]("\"a@b.com\"")) // Right(Email("a@b.com"))
 ```
 
@@ -51,6 +52,7 @@ key defaults to `_case`; pass a string to change it:
 
 ```scala
 import halotukozak.mcodec.*
+import halotukozak.commons.raise.*
 import halotukozak.mcodec.annotation.flatten
 
 @flatten enum FlatShape derives MCodec:
@@ -58,13 +60,13 @@ import halotukozak.mcodec.annotation.flatten
   case Rectangle(w: Double, h: Double)
   case Point
 
-Json.write[FlatShape](FlatShape.Circle(2.0))   // {"_case":"Circle","radius":2.0}
-Json.write[FlatShape](FlatShape.Point)         // {"_case":"Point"}
+either(Json.write[FlatShape](FlatShape.Circle(2.0)))   // Right({"_case":"Circle","radius":2.0})
+either(Json.write[FlatShape](FlatShape.Point))         // Right({"_case":"Point"})
 
 @flatten("type") enum TypedShape derives MCodec:
   case Square(side: Double)
 
-Json.write[TypedShape](TypedShape.Square(3.0)) // {"type":"Square","side":3.0}
+either(Json.write[TypedShape](TypedShape.Square(3.0))) // Right({"type":"Square","side":3.0})
 ```
 
 On read the discriminator can sit anywhere in the object, not only first. A `@flatten` key that clashes with a case's
@@ -101,7 +103,7 @@ import halotukozak.mcodec.annotation.stringEnum
 @stringEnum enum Color derives MCodec:
   case Red, Green, Blue
 
-Json.write[Color](Color.Red)  // "Red"
+either(Json.write[Color](Color.Red))  // Right("Red")
 either(Json.read[Color]("\"Green\"")) // Right(Color.Green)
 ```
 
@@ -113,12 +115,13 @@ When a field's value is `==` to its declared default, mcodec leaves it out of th
 
 ```scala
 import halotukozak.mcodec.*
+import halotukozak.commons.raise.*
 import halotukozak.mcodec.annotation.transientDefault
 
 case class TD(@transientDefault x: Int = 7, keep: String) derives MCodec
 
-Json.write(TD(7, "a")) // {"keep":"a"}
-Json.write(TD(9, "a")) // {"x":9,"keep":"a"}
+either(Json.write(TD(7, "a"))) // Right({"keep":"a"})
+either(Json.write(TD(9, "a"))) // Right({"x":9,"keep":"a"})
 ```
 
 The check is structural `==` against the declared default, so a collection or `Option` default has to compare equal

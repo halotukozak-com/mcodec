@@ -17,4 +17,4 @@ import halotukozak.commons.raise.*
 given jEnumCodec: [E <: jl.Enum[E]: ClassTag] => SimpleCodec[E]:
   def readSimple(in: SimpleInput^)(using Raise[ReadFailure]): E =
     jl.Enum.valueOf(classTag[E].runtimeClass.asInstanceOf[Class[E]], in.readString())
-  def writeSimple(out: SimpleOutput^, v: E): Unit = out.writeString(v.name.nn)
+  def writeSimple(out: SimpleOutput^, v: E)(using Raise[WriteFailure]): Unit = out.writeString(v.name.nn)

@@ -28,9 +28,9 @@ A product codec calls `output.writeObject()`, writes each field by name, and clo
 
 ## The JSON backend
 
-`Json.write[T](value)` and `Json.read[T](string)` each need a `given MCodec[T]`. Reading takes a `Raise[ReadFailure]`
-from [commons](https://github.com/halotukozak-com/commons): a malformed input is raised into the enclosing scope, and
-the caller picks the shape of the result with `either`, `option` or `maybe`:
+`Json.write[T](value)` and `Json.read[T](string)` each need a `given MCodec[T]`. Reading takes a `Raise[ReadFailure]` and
+writing a `Raise[WriteFailure]`, both from [commons](https://github.com/halotukozak-com/commons): a failure is raised
+into the enclosing scope, and the caller picks the shape of the result with `either`, `option` or `maybe`:
 
 ```scala
 import halotukozak.mcodec.*
@@ -38,8 +38,8 @@ import halotukozak.commons.raise.*
 
 case class Point(x: Int, y: Int) derives MCodec
 
-val s: String = Json.write(Point(1, 2)) // {"x":1,"y":2}
-val p: Either[ReadFailure, Point] = either(Json.read[Point](s))
+val s: Either[WriteFailure, String] = either(Json.write(Point(1, 2))) // Right({"x":1,"y":2})
+val p: Either[ReadFailure, Point] = either(Json.read[Point]("""{"x":1,"y":2}"""))
 val bad: Option[Point] = option(Json.read[Point]("not json"))
 ```
 
@@ -60,14 +60,14 @@ import halotukozak.commons.raise.*
 
 case class Point(x: Int, y: Int) derives MCodec
 
-val bytes: Array[Byte] = Cbor.write(Point(1, 2))
-val p: Either[ReadFailure, Point] = either(Cbor.read[Point](bytes))
+val p: Either[ReadFailure | WriteFailure, Point] =
+  either[ReadFailure | WriteFailure, Point](Cbor.read[Point](Cbor.write(Point(1, 2))))
 ```
 
-`Json`, `Cbor` and `Bson` all extend `Format[Repr]`, which is just `read[T: MCodec](repr: Repr): T` and
-`write[T: MCodec](value: T): Repr`, so code that is generic over the wire format can take a `Format[?]`.
+`Json`, `Cbor` and `Bson` all extend `Format[Repr]`, which is just `read[T: MCodec](repr: Repr)(using Raise[ReadFailure]): T` and
+`write[T: MCodec](value: T)(using Raise[WriteFailure]): Repr`, so code that is generic over the wire format can take a `Format[?]`.
 
-BSON has no bare top-level scalar or array, so `Bson.write` needs a `T` that encodes as an object and throws a
+BSON has no bare top-level scalar or array, so `Bson.write` needs a `T` that encodes as an object and raises a
 `WriteFailure` otherwise. Both `read` methods check that nothing is left over.
 
 ## Writing your own backend

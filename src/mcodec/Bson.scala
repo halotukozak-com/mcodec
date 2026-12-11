@@ -13,7 +13,7 @@ object Bson extends Format[Array[Byte]^{}]:
     reader.finishTopLevel()
     value
 
-  def write[T: MCodec as codec](value: T): Array[Byte]^{} =
+  def write[T: MCodec as codec](value: T)(using Raise[WriteFailure]): Array[Byte]^{} =
     val buf = new BsonBuffer
     codec.write(new BsonRootOutput(buf), value)
     buf.toByteArray.nn

@@ -5,6 +5,7 @@ import language.experimental.separationChecking
 import caps.any
 
 import scala.annotation.switch
+import halotukozak.commons.raise.*
 
 // Double/Float#toString renders whole numbers as "2.0" on the JVM but "2" on Scala.js;
 // this keeps the JSON output identical across platforms (and recognizably floating-point).
@@ -61,43 +62,43 @@ private def newline(sb: StringBuilder, indent: Int, depth: Int): Unit =
 final class JsonOutput(sb: StringBuilder, indent: Int, depth: Int) extends OutputAndSimpleOutput:
   def this(sb: StringBuilder) = this(sb, 0, 0)
 
-  update def writeNull(): Unit =
+  update def writeNull()(using Raise[WriteFailure]): Unit =
     sb.append("null")
 
-  update def writeBoolean(b: Boolean): Unit =
+  update def writeBoolean(b: Boolean)(using Raise[WriteFailure]): Unit =
     sb.append(b)
 
-  update def writeInt(i: Int): Unit =
+  update def writeInt(i: Int)(using Raise[WriteFailure]): Unit =
     sb.append(i)
 
-  update def writeLong(l: Long): Unit =
+  update def writeLong(l: Long)(using Raise[WriteFailure]): Unit =
     sb.append(l)
 
-  update def writeBigInt(b: BigInt): Unit =
+  update def writeBigInt(b: BigInt)(using Raise[WriteFailure]): Unit =
     sb.append(b.toString)
 
-  update def writeDouble(d: Double): Unit =
+  update def writeDouble(d: Double)(using Raise[WriteFailure]): Unit =
     if java.lang.Double.isFinite(d) then sb.append(numberString(d.toString))
     else
       sb.append('"')
       sb.append(d.toString)
       sb.append('"')
 
-  override update def writeFloat(f: Float): Unit =
+  override update def writeFloat(f: Float)(using Raise[WriteFailure]): Unit =
     if java.lang.Float.isFinite(f) then sb.append(numberString(f.toString))
     else
       sb.append('"')
       sb.append(f.toString)
       sb.append('"')
 
-  update def writeBigDecimal(b: BigDecimal): Unit =
+  update def writeBigDecimal(b: BigDecimal)(using Raise[WriteFailure]): Unit =
     sb.append(b.toString)
 
-  update def writeString(s: String): Unit = writeJsonString(sb, s)
+  update def writeString(s: String)(using Raise[WriteFailure]): Unit = writeJsonString(sb, s)
 
-  update def writeList(): ListOutput^{any, this} = new JsonListOutput(sb, indent, depth)
+  update def writeList()(using Raise[WriteFailure]): ListOutput^{any, this} = new JsonListOutput(sb, indent, depth)
 
-  update def writeObject(): ObjectOutput^{any, this} = new JsonObjectOutput(sb, indent, depth)
+  update def writeObject()(using Raise[WriteFailure]): ObjectOutput^{any, this} = new JsonObjectOutput(sb, indent, depth)
 
 final class JsonListOutput(sb: StringBuilder, indent: Int, depth: Int) extends ListOutput:
   def this(sb: StringBuilder) = this(sb, 0, 0)
@@ -122,7 +123,7 @@ final class JsonObjectOutput(sb: StringBuilder, indent: Int, depth: Int) extends
   private var first = true
   private val field: JsonOutput^ = new JsonOutput(sb, indent, depth + 1)
 
-  update def writeField(key: String): Output^{any, this} =
+  update def writeField(key: String)(using Raise[WriteFailure]): Output^{any, this} =
     sb.append(if first then '{' else ',')
     first = false
     newline(sb, indent, depth + 1)

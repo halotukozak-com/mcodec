@@ -61,14 +61,16 @@ import halotukozak.commons.raise.*
 
 case class User(name: String, age: Int) derives MCodec
 
-val json = Json.write(User("Alice", 30)) // {"name":"Alice","age":30}
-val user = either(Json.read[User](json)) // Right(User("Alice", 30))
+val user = either[ReadFailure | WriteFailure, User]:
+  val json = Json.write(User("Alice", 30)) // {"name":"Alice","age":30}
+  Json.read[User](json)                    // User("Alice", 30)
 ```
 
 Rename fields and ADT cases on the wire with `@name`:
 
 ```scala
 import halotukozak.mcodec.*
+import halotukozak.commons.raise.*
 import halotukozak.made.annotation.name
 
 case class User(@name("user_name") name: String, age: Int) derives MCodec
@@ -76,8 +78,8 @@ case class User(@name("user_name") name: String, age: Int) derives MCodec
 enum Shape derives MCodec:
   @name("circ") case Circle(radius: Double)
 
-Json.write(User("bob", 30)) // {"user_name":"bob","age":30}
-Json.write[Shape](Shape.Circle(2.0)) // {"circ":{"radius":2.0}}
+either(Json.write(User("bob", 30))) // Right({"user_name":"bob","age":30})
+either(Json.write[Shape](Shape.Circle(2.0))) // Right({"circ":{"radius":2.0}})
 ```
 
 Build codecs from existing ones with the combinators on `MCodec`:

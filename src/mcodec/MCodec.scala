@@ -11,7 +11,7 @@ trait MCodec[T]:
 
   def read(input: Input^)(using Raise[ReadFailure]): T
 
-  def write(output: Output^, value: T): Unit
+  def write(output: Output^, value: T)(using Raise[WriteFailure]): Unit
 
   /**
    * Maps the value in both directions. `onRead` may reject a value with `raise(ReadFailure("..."))` or `ensure`; a
@@ -29,15 +29,15 @@ trait MCodec[T]:
           case failure: ReadFailure => raise(failure)
           case break: scala.util.boundary.Break[?] => throw break
           case scala.util.control.NonFatal(e) => raise(ReadFailure("onRead conversion failed", e))
-      def write(output: Output^, value: U): Unit =
+      def write(output: Output^, value: U)(using Raise[WriteFailure]): Unit =
         val t = try onWrite(value)
-        catch case scala.util.control.NonFatal(e) => throw WriteFailure("onWrite conversion failed", e)
+        catch case scala.util.control.NonFatal(e) => raise(WriteFailure("onWrite conversion failed", e))
         self.write(output, t)
 
   final def nullable: MCodec[T | Null]^{this} = new:
     def read(input: Input^)(using Raise[ReadFailure]): T | Null =
       if input.readNull() then null else self.read(input)
-    def write(output: Output^, value: T | Null): Unit = value match
+    def write(output: Output^, value: T | Null)(using Raise[WriteFailure]): Unit = value match
       case null => output.writeNull()
       case v => self.write(output, v)
 
@@ -47,9 +47,9 @@ object MCodec extends StdCodecs, ManualCodecs, JavaCodecs, Derivation, BsonCodec
   inline def derived[T](using m: Made.Of[T]): MCodec[T] = deriveDispatch[T](m)
 
   def read[T: MCodec as codec](input: Input^)(using Raise[ReadFailure]): T = codec.read(input)
-  def write[T: MCodec as codec](output: Output^, value: T): Unit = codec.write(output, value)
+  def write[T: MCodec as codec](output: Output^, value: T)(using Raise[WriteFailure]): Unit = codec.write(output, value)
 
   def makeLazy[T](codec: => MCodec[T]^): MCodec[T]^{codec} = new:
     private lazy val c = codec
     def read(input: Input^)(using Raise[ReadFailure]): T = c.read(input)
-    def write(output: Output^, value: T): Unit = c.write(output, value)
+    def write(output: Output^, value: T)(using Raise[WriteFailure]): Unit = c.write(output, value)

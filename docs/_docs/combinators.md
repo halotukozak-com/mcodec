@@ -67,8 +67,8 @@ given exprCodec: MCodec[Expr] = MCodec.makeLazy(MCodec.derived[Expr])
 
 ## Writing a codec by hand
 
-Implement `MCodec` against the raw `Input` / `Output`. Reading takes a `Raise[ReadFailure]`: a failure is raised into
-the caller's scope instead of thrown:
+Implement `MCodec` against the raw `Input` / `Output`. Reading takes a `Raise[ReadFailure]` and writing a
+`Raise[WriteFailure]`: a failure is raised into the caller's scope instead of thrown:
 
 ```scala
 import halotukozak.mcodec.*
@@ -78,7 +78,7 @@ final case class Wrap(n: Int)
 
 given MCodec[Wrap]:
   def read(in: Input)(using Raise[ReadFailure]): Wrap = Wrap(MCodec.read[Int](in))
-  def write(out: Output, w: Wrap): Unit = MCodec.write(out, w.n)
+  def write(out: Output, w: Wrap)(using Raise[WriteFailure]): Unit = MCodec.write(out, w.n)
 ```
 
 In a file with capture checking turned on, the parameters are `Input^` and `Output^`.

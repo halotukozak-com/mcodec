@@ -10,4 +10,5 @@ trait Format[Repr]:
   /** Reads a `T`, raising a [[ReadFailure]] into the enclosing scope: `either(Json.read[T](s))`. */
   def read[T: MCodec](repr: Repr)(using Raise[ReadFailure]): T
 
-  def write[T: MCodec](value: T): Repr
+  /** Writes a `T`, raising a [[WriteFailure]] into the enclosing scope: `either(Json.write(value))`. */
+  def write[T: MCodec](value: T)(using Raise[WriteFailure]): Repr

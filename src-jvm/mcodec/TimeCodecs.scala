@@ -15,7 +15,7 @@ private def iso[T](typeName: String)(parse: String -> T): SimpleCodec[T] = new S
     val text = in.readString()
     try parse(text)
     catch case e: DateTimeParseException => raise(ReadFailure(s"invalid $typeName: $text", e))
-  def writeSimple(out: SimpleOutput^, v: T): Unit = out.writeString(v.toString)
+  def writeSimple(out: SimpleOutput^, v: T)(using Raise[WriteFailure]): Unit = out.writeString(v.toString)
 
 given instantCodec: SimpleCodec[jt.Instant] = iso("Instant")(jt.Instant.parse(_).nn)
 given localDateCodec: SimpleCodec[jt.LocalDate] = iso("LocalDate")(jt.LocalDate.parse(_).nn)

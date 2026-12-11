@@ -24,7 +24,7 @@ object McodecCodecs:
   private given MCodec[Primitives] = MCodec.derived
 
   private def codec[A](using c: MCodec[A]): JsonCodec[A] = new JsonCodec[A]:
-    def encode(value: A): String = Json.write(value)
+    def encode(value: A): String = either(Json.write(value)).fold(failure => throw failure, identity)
     def decode(json: String): A = either(Json.read[A](json)).fold(failure => throw failure, identity)
 
   val primitives: JsonCodec[Primitives] = codec
