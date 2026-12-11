@@ -11,11 +11,11 @@ import halotukozak.commons.raise.*
 // break the link step of every JS user. Each type is written as its ISO-8601 string (`toString`) and read with the
 // type's own `parse`.
 private def iso[T](typeName: String)(parse: String -> T): SimpleCodec[T] = new SimpleCodec[T]:
-  def readSimple(in: Input^)(using Raise[ReadFailure]): T =
+  def readSimple(in: SimpleInput^)(using Raise[ReadFailure]): T =
     val text = in.readString()
     try parse(text)
     catch case e: DateTimeParseException => raise(ReadFailure(s"invalid $typeName: $text", e))
-  def writeSimple(out: Output^, v: T)(using Raise[WriteFailure]): Unit = out.writeString(v.toString)
+  def writeSimple(out: SimpleOutput^, v: T)(using Raise[WriteFailure]): Unit = out.writeString(v.toString)
 
 given instantCodec: SimpleCodec[jt.Instant] = iso("Instant")(jt.Instant.parse(_).nn)
 given localDateCodec: SimpleCodec[jt.LocalDate] = iso("LocalDate")(jt.LocalDate.parse(_).nn)

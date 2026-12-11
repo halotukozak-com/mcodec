@@ -22,6 +22,9 @@ An `MCodec[T]` never names a format. It reads from an abstract
 `Input` mirrors it: `readNull()`, the scalar reads (`readString()`, `readInt()`, …), `readList()`, `readObject()`, `skip()`, and `peekKind()`, which
 probes the next value's kind without consuming it and is used by `@flatten` and `@outOfOrder`.
 
+The scalar methods sit in `SimpleInput` and `SimpleOutput`, which `Input` and `Output` extend. `SimpleCodec` takes the
+narrow types, so a scalar codec cannot reach for `readList()` by mistake.
+
 A product codec calls `output.writeObject()`, writes each field by name, and closes it. A collection codec calls
 `writeList()`. Reading walks `ObjectInput` / `ListInput` with `hasNext`, `withField`, and `withElement`; writing uses `writeField` and
 `writeElement`. Each hands the field or element to a callback, so it cannot be kept past its step. Every read method takes a

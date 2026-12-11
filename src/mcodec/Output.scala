@@ -5,9 +5,7 @@ import language.experimental.separationChecking
 import caps.any
 import halotukozak.commons.raise.*
 
-trait Output extends caps.Stateful, caps.ExclusiveCapability:
-  update def writeNull()(using Raise[WriteFailure]): Unit
-
+trait SimpleOutput extends caps.Stateful, caps.ExclusiveCapability:
   update def writeString(str: String)(using Raise[WriteFailure]): Unit
   update def writeBoolean(b: Boolean)(using Raise[WriteFailure]): Unit
   update def writeInt(i: Int)(using Raise[WriteFailure]): Unit
@@ -29,9 +27,10 @@ trait Output extends caps.Stateful, caps.ExclusiveCapability:
   update def writeBinary(bytes: Array[Byte]^{})(using Raise[WriteFailure]): Unit =
     writeString(java.util.Base64.getEncoder.nn.encodeToString(bytes).nn)
 
+trait Output extends SimpleOutput:
+  update def writeNull()(using Raise[WriteFailure]): Unit
   update def writeList()(using Raise[WriteFailure]): ListOutput^{any, this}
   update def writeObject()(using Raise[WriteFailure]): ObjectOutput^{any, this}
-
 
 trait SequentialOutput extends caps.Stateful, caps.ExclusiveCapability:
   update def finish(): Unit

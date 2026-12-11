@@ -8,8 +8,8 @@ import halotukozak.commons.raise.*
 
 trait ManualCodecs:
   def fromKeyCodec[T](using kc: MKeyCodec[T]): MCodec[T] = new SimpleCodec[T]:
-    def readSimple(in: Input^)(using Raise[ReadFailure]): T = kc.readKey(in.readString())
-    def writeSimple(out: Output^, v: T)(using Raise[WriteFailure]): Unit = out.writeString(kc.writeKey(v))
+    def readSimple(in: SimpleInput^)(using Raise[ReadFailure]): T = kc.readKey(in.readString())
+    def writeSimple(out: SimpleOutput^, v: T)(using Raise[WriteFailure]): Unit = out.writeString(kc.writeKey(v))
 
   def subclassCodec[T, S](
     narrow: S => Option[T],

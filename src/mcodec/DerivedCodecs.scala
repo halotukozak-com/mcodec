@@ -258,9 +258,9 @@ final class EnumStringCodec[T](
   private lazy val values: Array[Any]^{} = caps.freeze(caseCodecs.map:
     case s: SingletonCodec[?] => s.value
     case _ => throw ReadFailure(s"$typeName: @stringEnum requires every case to be a singleton"))
-  def writeSimple(out: Output^, value: T)(using Raise[WriteFailure]): Unit =
+  def writeSimple(out: SimpleOutput^, value: T)(using Raise[WriteFailure]): Unit =
     out.writeString(caseNames(ordinalOf(value)))
-  def readSimple(in: Input^)(using Raise[ReadFailure]): T =
+  def readSimple(in: SimpleInput^)(using Raise[ReadFailure]): T =
     val s = in.readString()
     val idx = caseNames.indexOf(s)
     if idx < 0 then raise(ReadFailure(s"$typeName: unknown case $s"))

@@ -28,8 +28,8 @@ class ManualApiTest extends munit.FunSuite, JsonConv:
 
   test("SimpleCodec round-trips with bare-number wire"):
     given SimpleCodec[Wrap]:
-      def readSimple(in: Input^)(using Raise[ReadFailure]): Wrap = Wrap(in.readInt())
-      def writeSimple(out: Output^, w: Wrap)(using Raise[WriteFailure]): Unit = out.writeInt(w.n)
+      def readSimple(in: SimpleInput^)(using Raise[ReadFailure]): Wrap = Wrap(in.readInt())
+      def writeSimple(out: SimpleOutput^, w: Wrap)(using Raise[WriteFailure]): Unit = out.writeInt(w.n)
     assertEquals(Wrap(5).toJson, "5")
     assertEquals(fromJson[Wrap]("5"), Wrap(5))
 
@@ -59,8 +59,8 @@ class ManualApiTest extends munit.FunSuite, JsonConv:
 
   test("a string-keyed SimpleCodec uses a quoted-string wire"):
     given SimpleCodec[Wrap]:
-      def readSimple(in: Input^)(using Raise[ReadFailure]): Wrap = Wrap(in.readString().toInt)
-      def writeSimple(out: Output^, w: Wrap)(using Raise[WriteFailure]): Unit = out.writeString(w.n.toString)
+      def readSimple(in: SimpleInput^)(using Raise[ReadFailure]): Wrap = Wrap(in.readString().toInt)
+      def writeSimple(out: SimpleOutput^, w: Wrap)(using Raise[WriteFailure]): Unit = out.writeString(w.n.toString)
     assertEquals(Wrap(5).toJson, "\"5\"")
     assertEquals(fromJson[Wrap]("\"5\""), Wrap(5))
 
