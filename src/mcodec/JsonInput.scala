@@ -231,12 +231,15 @@ class JsonInput(reader: JsonReader^) extends Input:
   update def readDouble()(using Raise[ReadFailure]): Double = reader.readRawNumber().toDouble
 
   override update def readFloat()(using Raise[ReadFailure]): Float =
-    if reader.peekToken == JsonToken.Str then reader.readRawString().toFloat
+    if reader.peekToken == JsonToken.Str then
+      val text = reader.readRawString()
+      try text.toFloat
+      catch case e: NumberFormatException => raise(ReadFailure(s"not a Float: ${text.take(40)}", e))
     else reader.readRawNumber().toFloat
 
-  update def readBigInt()(using Raise[ReadFailure]): BigInt = BigInt(stripWholeFraction(reader.readRawNumber()))
+  update def readBigInt()(using Raise[ReadFailure]): BigInt = BigNumbers.bigInt(reader.readRawNumber())
 
-  update def readBigDecimal()(using Raise[ReadFailure]): BigDecimal = BigDecimal(reader.readRawNumber())
+  update def readBigDecimal()(using Raise[ReadFailure]): BigDecimal = BigNumbers.bigDecimal(reader.readRawNumber())
 
   update def readList()(using Raise[ReadFailure]): ListInput^{any, this} = new JsonListInput(reader)
 
@@ -253,10 +256,6 @@ class JsonInput(reader: JsonReader^) extends Input:
     case JsonToken.Str => InputKind.String
     case JsonToken.Bool => InputKind.Boolean
     case JsonToken.Num => InputKind.Number
-
-  private def stripWholeFraction(lex: String): String =
-    if lex.contains('.') || lex.contains('e') || lex.contains('E') then BigDecimal(lex).toBigInt.toString
-    else lex
 
 final class JsonListInput(reader: JsonReader^) extends ListInput:
   private var started = false

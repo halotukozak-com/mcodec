@@ -92,11 +92,10 @@ class CapturedInput(value: CapturedValue) extends Input:
     case CNumber(lex) => lex.toDouble
     case _ => mismatch("double")
   update def readBigInt()(using Raise[ReadFailure]): BigInt = value match
-    case CNumber(lex) =>
-      if lex.contains('.') || lex.contains('e') || lex.contains('E') then BigDecimal(lex).toBigInt else BigInt(lex)
+    case CNumber(lex) => BigNumbers.bigInt(lex)
     case _ => mismatch("bigint")
   update def readBigDecimal()(using Raise[ReadFailure]): BigDecimal = value match
-    case CNumber(lex) => BigDecimal(lex)
+    case CNumber(lex) => BigNumbers.bigDecimal(lex)
     case _ => mismatch("bigdecimal")
   update def readList()(using Raise[ReadFailure]): ListInput^{any, this} = value match
     case CList(items) => new CapturedListInput(items)

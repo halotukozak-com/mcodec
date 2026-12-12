@@ -208,7 +208,7 @@ class CborInput(reader: CborReader^) extends Input:
       if am != 4 || reader.readArg(aa) != 2L then raise(ReadFailure("expected [exponent, mantissa] array"))
       val exponent = readLong()
       val mantissa = readBigInt()
-      BigDecimal(new java.math.BigDecimal(mantissa.bigInteger, -exponent.toInt))
+      BigNumbers.bigDecimal(mantissa, exponent)
     else if (b >> 5) == 7 then BigDecimal(readDouble())
     else BigDecimal(readLong())
 
