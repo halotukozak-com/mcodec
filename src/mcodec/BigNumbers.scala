@@ -9,7 +9,7 @@ import halotukozak.commons.raise.*
  * such as `1e999999999` is a few bytes long but costs gigabytes as soon as anything converts or prints it, and the
  * conversion fails with an `ArithmeticException` that is not a [[ReadFailure]].
  */
-private[mcodec] inline val MaxBigNumberSize = 10_000
+inline private[mcodec] val MaxBigNumberSize = 10_000
 
 /** Parses the text of a number into a `BigInt` or `BigDecimal`, raising a [[ReadFailure]] when it is malformed or too big. */
 private[mcodec] object BigNumbers:
@@ -17,7 +17,8 @@ private[mcodec] object BigNumbers:
     if text.length > MaxBigNumberSize then raise(ReadFailure(s"number has more than $MaxBigNumberSize characters"))
     val parsed =
       try new java.math.BigDecimal(text)
-      catch case e: (NumberFormatException | ArithmeticException) => raise(ReadFailure(s"not a number: ${text.take(40)}", e))
+      catch
+        case e: (NumberFormatException | ArithmeticException) => raise(ReadFailure(s"not a number: ${text.take(40)}", e))
     scaled(parsed)
 
   /** A decimal given as an unscaled value and a power of ten, as CBOR does: `mantissa * 10^exponent`. */
