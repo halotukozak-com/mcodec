@@ -176,14 +176,14 @@ class BsonValueInput(reader: BsonReader^, tag: Int) extends Input, BsonExtInput:
   update def readBigInt()(using Raise[ReadFailure]): BigInt = tag match
     case 0x10 => BigInt(reader.readInt32LE())
     case 0x12 => BigInt(reader.readInt64LE())
-    case 0x02 => BigInt(reader.readBsonString())
+    case 0x02 => BigNumbers.bigInt(reader.readBsonString())
     case _ => mismatch("int32/int64/string (BigInt fallback)")
 
   update def readBigDecimal()(using Raise[ReadFailure]): BigDecimal = tag match
     case 0x01 => BigDecimal(reader.readDoubleLE())
     case 0x10 => BigDecimal(reader.readInt32LE())
     case 0x12 => BigDecimal(reader.readInt64LE())
-    case 0x02 => BigDecimal(reader.readBsonString())
+    case 0x02 => BigNumbers.bigDecimal(reader.readBsonString())
     case _ => mismatch("double/int32/int64/string (BigDecimal fallback)")
 
   override update def readBinary()(using Raise[ReadFailure]): Array[Byte]^{} =

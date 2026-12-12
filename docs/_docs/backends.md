@@ -25,6 +25,9 @@ probes the next value's kind without consuming it and is used by `@flatten` and 
 Every reader refuses input nested more than 256 levels deep (lists, objects and, in CBOR, tags) with a `ReadFailure`, so
 untrusted data cannot exhaust the stack.
 
+A `BigInt` or `BigDecimal` is read only up to 10000 characters and a decimal exponent of ±10000; anything larger is a
+`ReadFailure`.
+
 The scalar methods sit in `SimpleInput` and `SimpleOutput`, which `Input` and `Output` extend. `SimpleCodec` takes the
 narrow types, so a scalar codec cannot reach for `readList()` by mistake.
 
