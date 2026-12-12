@@ -5,7 +5,7 @@ import language.experimental.separationChecking
 import caps.any
 import halotukozak.commons.raise.*
 
-final class BsonReader(bytes: Array[Byte]^{}) extends caps.Mutable:
+final class BsonReader(bytes: Array[Byte]^{}) extends NestingGuard:
   private var pos = 0
 
   private[mcodec] def position: Int = pos
@@ -107,6 +107,7 @@ final class BsonObjectInput(reader: BsonReader^) extends ObjectInput:
     if !started then
       startPos = reader.position
       declaredLen = reader.readInt32LE()
+      reader.enter()
       started = true
 
   update def hasNext(using Raise[ReadFailure]): Boolean =
@@ -115,6 +116,7 @@ final class BsonObjectInput(reader: BsonReader^) extends ObjectInput:
     else if reader.peekU8() == 0x00 then
       reader.skip(1)
       ended = true
+      reader.leave()
       val consumed = reader.position - startPos
       if consumed != declaredLen then
         raise(ReadFailure(s"BSON document length mismatch: declared $declaredLen, actual $consumed"))

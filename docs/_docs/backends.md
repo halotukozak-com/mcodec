@@ -22,6 +22,9 @@ An `MCodec[T]` never names a format. It reads from an abstract
 `Input` mirrors it: `readNull()`, the scalar reads (`readString()`, `readInt()`, …), `readList()`, `readObject()`, `skip()`, and `peekKind()`, which
 probes the next value's kind without consuming it and is used by `@flatten` and `@outOfOrder`.
 
+Every reader refuses input nested more than 256 levels deep (lists, objects and, in CBOR, tags) with a `ReadFailure`, so
+untrusted data cannot exhaust the stack.
+
 The scalar methods sit in `SimpleInput` and `SimpleOutput`, which `Input` and `Output` extend. `SimpleCodec` takes the
 narrow types, so a scalar codec cannot reach for `readList()` by mistake.
 

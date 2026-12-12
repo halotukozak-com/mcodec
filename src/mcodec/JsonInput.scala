@@ -10,7 +10,7 @@ import halotukozak.commons.raise.*
 enum JsonToken:
   case Obj, Arr, Str, Bool, Num
 
-final class JsonReader(s: String) extends caps.Mutable:
+final class JsonReader(s: String) extends NestingGuard:
   private var i = 0
 
   private def posSuffix(at: Int): String =
@@ -267,15 +267,18 @@ final class JsonListInput(reader: JsonReader^) extends ListInput:
     if ended then false
     else if !started then
       reader.consume('[')
+      reader.enter()
       started = true
       if reader.tryConsume(']') then
         ended = true
+        reader.leave()
         false
       else true
     else if reader.tryConsume(',') then true
     else
       reader.consume(']')
       ended = true
+      reader.leave()
       false
 
   update def withElement[R](f: Input^ => R)(using Raise[ReadFailure]): R = f(elem)
@@ -294,15 +297,18 @@ final class JsonObjectInput(reader: JsonReader^) extends ObjectInput:
     if ended then false
     else if !started then
       reader.consume('{')
+      reader.enter()
       started = true
       if reader.tryConsume('}') then
         ended = true
+        reader.leave()
         false
       else true
     else if reader.tryConsume(',') then true
     else
       reader.consume('}')
       ended = true
+      reader.leave()
       false
 
   update def withField[R](f: FieldInput^ => R)(using Raise[ReadFailure]): R =

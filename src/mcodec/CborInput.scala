@@ -6,7 +6,7 @@ import caps.any
 import halotukozak.commons.raise.*
 
 
-final class CborReader(bytes: Array[Byte]^{}) extends caps.Mutable:
+final class CborReader(bytes: Array[Byte]^{}) extends NestingGuard:
   private var pos = 0
 
   private[mcodec] update def u8()(using Raise[ReadFailure]): Int =
@@ -229,22 +229,28 @@ class CborInput(reader: CborReader^) extends Input:
         if addInfo == 31 then skipChunks(major)
         else reader.skip(reader.readLength(addInfo))
       case 4 =>
+        reader.enter()
         if addInfo == 31 then skipBreakTerminated(1)
         else
           val n = reader.readArg(addInfo)
           var k = 0L
           while k < n do
             skip(); k += 1
+        reader.leave()
       case 5 =>
+        reader.enter()
         if addInfo == 31 then skipBreakTerminated(2)
         else
           val n = reader.readArg(addInfo)
           var k = 0L
           while k < n do
             skip(); skip(); k += 1
+        reader.leave()
       case 6 =>
         reader.skipArg(addInfo) // the tag number
+        reader.enter()
         skip()
+        reader.leave()
       case 7 =>
         addInfo match
           case 25 => reader.skip(2)
@@ -295,6 +301,7 @@ final class CborListInput(reader: CborReader^) extends ListInput:
       if major != 4 then raise(ReadFailure(s"expected array, got major type $major"))
       if addInfo == 31 then indefinite = true
       else remaining = reader.readArg(addInfo)
+      reader.enter()
       started = true
 
   update def hasNext(using Raise[ReadFailure]): Boolean =
@@ -305,11 +312,13 @@ final class CborListInput(reader: CborReader^) extends ListInput:
         if reader.peekU8() == 0xff then
           reader.skip(1)
           ended = true
+          reader.leave()
           false
         else true
       else if remaining > 0 then true
       else
         ended = true
+        reader.leave()
         false
 
   update def withElement[R](f: Input^ => R)(using Raise[ReadFailure]): R =
@@ -330,6 +339,7 @@ final class CborObjectInput(reader: CborReader^) extends ObjectInput:
       if major != 5 then raise(ReadFailure(s"expected map, got major type $major"))
       if addInfo == 31 then indefinite = true
       else remaining = reader.readArg(addInfo)
+      reader.enter()
       started = true
 
   update def hasNext(using Raise[ReadFailure]): Boolean =
@@ -340,11 +350,13 @@ final class CborObjectInput(reader: CborReader^) extends ObjectInput:
         if reader.peekU8() == 0xff then
           reader.skip(1)
           ended = true
+          reader.leave()
           false
         else true
       else if remaining > 0 then true
       else
         ended = true
+        reader.leave()
         false
 
   private update def readKey()(using Raise[ReadFailure]): String =
