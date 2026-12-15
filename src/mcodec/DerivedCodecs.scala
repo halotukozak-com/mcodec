@@ -67,7 +67,7 @@ final class ProductCodec[T](
   // transient-default contract; Array-typed defaults compare by reference (rarely omitted).
   private def isEmpty(i: Int, value: Any): Boolean = empties(i) match
     case null => false
-    case empty => empty.isFailed(value)
+    case empty => empty.hasError(value)
 
   private def isOmitted(i: Int, p: Product): Boolean =
     isEmpty(i, p.productElement(i)) ||
