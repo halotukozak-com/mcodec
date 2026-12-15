@@ -12,7 +12,7 @@ import scala.quoted.*
 import Derivation.frozen
 import halotukozak.commons.raise.{Raise, raise}
 
-/** The type of a branch whose type constructor is forgotten: only `isFailed` and `empty` are used, on erased values. */
+/** The type of a branch whose type constructor is forgotten: only `hasError` and `empty` are used, on erased values. */
 private[mcodec] type AnyBranch = SingletonBranch[[X] =>> Any]
 
 trait Derivation:
