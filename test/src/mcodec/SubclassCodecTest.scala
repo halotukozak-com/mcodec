@@ -12,8 +12,8 @@ object SubclassCodecFixtures:
   val dogViaAnimal: MCodec[Dog] =
     MCodec.subclassCodec[Dog, Animal](
       narrow = {
-        case d: Dog => Some(d)
-        case _ => None
+        case d: Dog => d
+        case _ => null
       },
       widen = identity,
     )(using MCodec.derived[Animal])

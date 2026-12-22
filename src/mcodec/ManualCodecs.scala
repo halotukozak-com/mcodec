@@ -4,6 +4,7 @@ import language.experimental.captureChecking
 import language.experimental.separationChecking
 
 import scala.reflect.ClassTag
+import halotukozak.commons.{?:, Maybe}
 import halotukozak.commons.raise.*
 
 trait ManualCodecs:
@@ -12,12 +13,12 @@ trait ManualCodecs:
     def writeSimple(out: SimpleOutput^, v: T)(using Raise[WriteFailure]): Unit = out.writeString(kc.writeKey(v))
 
   def subclassCodec[T, S](
-    narrow: S => Option[T],
+    narrow: S => Maybe[T],
     widen: T => S,
   )(using parent: MCodec[S]^,
   ): MCodec[T]^{narrow, widen, parent} = new:
     def read(input: Input^)(using Raise[ReadFailure]): T =
-      narrow(parent.read(input)).getOrElse(raise(ReadFailure("value is not the expected subclass")))
+      narrow(parent.read(input)) ?: raise(ReadFailure("value is not the expected subclass"))
     def write(output: Output^, value: T)(using Raise[WriteFailure]): Unit = parent.write(output, widen(value))
 
   def subclassCodec[T <: S: ClassTag, S](using parent: MCodec[S]^): MCodec[T]^{parent} = new:
