@@ -106,7 +106,7 @@ final class ProductCodec[T](
     writeFieldsOnly(out, value)
 
   def readObject(in: ObjectInput^)(using Raise[ReadFailure]): T =
-    withError[ReadFailure, ReadFailure, T](_.withRootType(typeName)):
+    withError[ReadFailure](_.withRootType(typeName)):
       val n = labels.length
       // `Absent` sentinel marks a still-unfilled slot, so an explicitly-read `null`
       // (a `T | Null` field) is distinguishable from a missing field without a second array.
@@ -154,7 +154,7 @@ final class NestedSumCodec[T](
     if out.wantsDeclaredSize then out.declareSize(1)
     out.writeField(caseNames(idx))(codecs(idx).write(_, value))
   def readObject(in: ObjectInput^)(using Raise[ReadFailure]): T =
-    withError[ReadFailure, ReadFailure, T](_.withRootType(typeName)):
+    withError[ReadFailure](_.withRootType(typeName)):
       if !in.hasNext then
         if defaultCaseIdx >= 0 then defaultRead()
         else raise(new MissingCase(s"$typeName: expected single-field case wrapper, got empty object"))
@@ -228,7 +228,7 @@ final class FlatSumCodec[T](
       case other => other.asInstanceOf[ObjectCodec[Any]].writeObject(out, value)
 
   def readObject(in: ObjectInput^)(using Raise[ReadFailure]): T =
-    withError[ReadFailure, ReadFailure, T](_.withRootType(typeName)):
+    withError[ReadFailure](_.withRootType(typeName)):
       val _ = guardChecked
       val buf = Vector.newBuilder[(String, CapturedValue)]
       var caseName: String | Null = null
