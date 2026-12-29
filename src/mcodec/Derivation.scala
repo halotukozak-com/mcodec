@@ -24,8 +24,8 @@ trait Derivation:
     case gm: Made.SingletonOf[T] => deriveSingleton[T](gm)
 
   inline def deriveProduct[T](m: Made.ProductOf[T]): MCodec[T] =
-    val (optionalFlags, transientDefaultFlags, outOfOrderFlags) =
-      m.elems.hasAnnotationsByType[(optionalParam, transientDefault, outOfOrder)]
+    // not destructured: a pattern `val` widens the columns to `Tuple`, which carries no element evidence
+    val flags = m.elems.hasAnnotationsByType[(optionalParam, transientDefault, outOfOrder)]
     ProductCodec[T](
       compiletime.constValue[m.Label],
       compiletime.constValueTuple[m.ElemLabels].toArrayOf[String].frozen,
@@ -34,10 +34,10 @@ trait Derivation:
         .mapAs[MadeFieldElem][[e] =>> Any | NotExists]([e <: MadeFieldElem] => elem => elem.default)
         .toArrayOf[Any | NotExists]
         .frozen,
-      optionalFlags.toArrayOf[Boolean](using containsOnly.refl).frozen,
+      flags._1.toArrayOf[Boolean](using compiletime.summonInline).frozen,
       emptyBranches[m.ElemTypes].toArray.frozen,
-      transientDefaultFlags.toArrayOf[Boolean](using containsOnly.refl).frozen,
-      outOfOrderFlags.toArrayOf[Boolean](using containsOnly.refl).frozen,
+      flags._2.toArrayOf[Boolean](using compiletime.summonInline).frozen,
+      flags._3.toArrayOf[Boolean](using compiletime.summonInline).frozen,
       m.fromUnsafeArray,
       compiletime
         .constValueTuple[Tuple.Map[m.GeneratedElems, MadeElem.ExtractLabel]]
