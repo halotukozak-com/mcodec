@@ -107,7 +107,7 @@ trait Derivation:
         case _ => throw ReadFailure(s"forSealedEnum requires every case to be a singleton")).frozen
       val ordinal = sm.ordinal
       fromKeyCodec[T](using new EnumKeyCodec[T](caseNames, values, ordinal))
-    case _ => compiletime.error("forSealedEnum requires a sealed trait / enum of singleton cases")
+    case _ => compiletime.error("forSealedEnum requires a sealed trait / enum of singleton cases, not " + TypeRepr[T])
 
   // Compile-time guard (>1 @defaultCase is an error) + index selection.
   transparent inline def defaultCaseIdx(inline flags: Tuple): Int = inline flags match
