@@ -150,7 +150,9 @@ jobs:
     name: Test (${{ matrix.platform }})
     needs: [prefetch-deps, discover]
     if: ${{ !cancelled() && needs.discover.result == 'success' }}
+    # id-token lets the Codecov upload authenticate with OIDC instead of a stored token.
     permissions:
+      id-token: write
       contents: read
       pull-requests: write
     runs-on: ubuntu-latest
@@ -193,7 +195,7 @@ jobs:
         uses: codecov/codecov-action@v7
         with:
           report_type: test_results
-          token: ${{ secrets.CODECOV_TOKEN }}
+          use_oidc: true
           slug: halotukozak-com/${{ github.event.repository.name }}
           directory: out/${{ matrix.platform }}/test
           flags: ${{ matrix.platform }}
@@ -206,7 +208,7 @@ jobs:
         if: matrix.platform == 'jvm'
         uses: codecov/codecov-action@v7
         with:
-          token: ${{ secrets.CODECOV_TOKEN }}
+          use_oidc: true
           slug: halotukozak-com/${{ github.event.repository.name }}
           fail_ci_if_error: false
       - name: Upload dependencies cache delta
