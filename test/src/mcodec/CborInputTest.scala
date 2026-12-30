@@ -4,7 +4,7 @@ import language.experimental.captureChecking
 import language.experimental.separationChecking
 
 private def cborBytes(hex: String): Array[Byte]^{} =
-  java.util.HexFormat.of.nn.parseHex(hex).nn.asInstanceOf[Array[Byte]^{}]
+  hex.grouped(2).map(Integer.parseInt(_, 16).toByte).toArray.asInstanceOf[Array[Byte]^{}]
 
 class CborInputTest extends munit.FunSuite:
   private def input(hex: String): CborInput^ = new CborInput(new CborReader(cborBytes(hex)))

@@ -9,7 +9,7 @@ private def capturedJson(json: String): CapturedValue =
   CapturedValue.capture(new JsonInput(new JsonReader(json)))
 
 private def capturedCbor(hex: String): CapturedValue =
-  val bytes = java.util.HexFormat.of.nn.parseHex(hex).nn.asInstanceOf[Array[Byte]^{}]
+  val bytes = hex.grouped(2).map(Integer.parseInt(_, 16).toByte).toArray.asInstanceOf[Array[Byte]^{}]
   CapturedValue.capture(new CborInput(new CborReader(bytes)))
 
 class CapturedValueTest extends munit.FunSuite:
