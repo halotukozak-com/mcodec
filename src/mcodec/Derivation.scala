@@ -32,7 +32,7 @@ trait Derivation:
     ProductCodec[T](
       compiletime.constValue[m.Label],
       compiletime.constValueTuple[m.ElemLabels].to(Array).clone().frozen,
-      compiletime.summonAll[Tuple.Map[m.ElemTypes, MCodec]].to(using containsOnly.refl[Tuple, MCodec[Any]])(Array).clone().frozen,
+      compiletime.summonAll[Tuple.Map[m.ElemTypes, MCodec]].to(Array).asInstanceOf[Array[MCodec[Any]]].clone().frozen,
       m.elems
         .mapAs[MadeFieldElem][[e] =>> Any | NotExists]([e <: MadeFieldElem] => elem => elem.default)
         .to(Array)
@@ -54,7 +54,8 @@ trait Derivation:
         .frozen,
       compiletime
         .summonAll[Tuple.Map[Tuple.Map[m.GeneratedElems, MadeElem.ExtractOf], MCodec]]
-        .to(using containsOnly.refl[Tuple, MCodec[Any]])(Array)
+        .to(Array)
+        .asInstanceOf[Array[MCodec[Any]]]
         .frozen,
     )
 
