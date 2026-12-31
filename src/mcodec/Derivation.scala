@@ -28,32 +28,34 @@ trait Derivation:
     val elems = m.elems
     val (optionalFlags, transientDefaultFlags, outOfOrderFlags) =
       elems.hasAnnotationsByType[(optionalParam, transientDefault, outOfOrder)]
+    // `to` gives a read-only array, and `frozen` needs one that it owns: hence `clone`
     ProductCodec[T](
       compiletime.constValue[m.Label],
-      compiletime.constValueTuple[m.ElemLabels].toArrayOf[String].frozen,
-      compiletime.summonAll[Tuple.Map[m.ElemTypes, MCodec]].toArrayOf[MCodec[Any]](using containsOnly.refl).frozen,
+      compiletime.constValueTuple[m.ElemLabels].to(Array).clone().frozen,
+      compiletime.summonAll[Tuple.Map[m.ElemTypes, MCodec]].to(Array).asInstanceOf[Array[MCodec[Any]]].clone().frozen,
       m.elems
         .mapAs[MadeFieldElem][[e] =>> Any | NotExists]([e <: MadeFieldElem] => elem => elem.default)
-        .toArrayOf[Any | NotExists]
+        .to(Array)
         .frozen,
-      optionalFlags.toArrayOf[Boolean].frozen,
+      optionalFlags.to[Array[Boolean]](Array).clone().frozen,
       emptyBranches[m.ElemTypes].toArray.frozen,
-      transientDefaultFlags.toArrayOf[Boolean].frozen,
-      outOfOrderFlags.toArrayOf[Boolean].frozen,
+      transientDefaultFlags.to[Array[Boolean]](Array).clone().frozen,
+      outOfOrderFlags.to[Array[Boolean]](Array).clone().frozen,
       m.fromUnsafeArray,
       compiletime
         .constValueTuple[Tuple.Map[m.GeneratedElems, MadeElem.ExtractLabel]]
-        .toArrayOf[String]
+        .to(Array)
         .frozen,
       m.generatedElems
         .mapAs[GeneratedMadeElem][[e] =>> T -> Any]([e <: GeneratedMadeElem] =>
           elem => outer => elem.apply(outer.asInstanceOf[elem.OuterType]),
         )
-        .toArrayOf[T -> Any]
+        .to[Array[T -> Any]](Array)
         .frozen,
       compiletime
         .summonAll[Tuple.Map[Tuple.Map[m.GeneratedElems, MadeElem.ExtractOf], MCodec]]
-        .toArrayOf[MCodec[Any]](using containsOnly.refl)
+        .to(Array)
+        .asInstanceOf[Array[MCodec[Any]]]
         .frozen,
     )
 
@@ -74,7 +76,7 @@ trait Derivation:
     inline if m.hasAnnotation[halotukozak.mcodec.annotation.stringEnum] then
       EnumStringCodec[T](
         compiletime.constValue[m.Label],
-        compiletime.constValueTuple[m.ElemLabels].toArrayOf[String].frozen,
+        compiletime.constValueTuple[m.ElemLabels].to(Array).clone().frozen,
         summonOrDeriveCases[m.ElemTypes].toArray.frozen,
         m.ordinal,
       )
@@ -84,7 +86,7 @@ trait Derivation:
         case _ => "_case"
       FlatSumCodec[T](
         compiletime.constValue[m.Label],
-        compiletime.constValueTuple[m.ElemLabels].toArrayOf[String].frozen,
+        compiletime.constValueTuple[m.ElemLabels].to(Array).clone().frozen,
         summonOrDeriveCases[m.ElemTypes].toArray.frozen,
         m.ordinal,
         caseKey,
@@ -93,7 +95,7 @@ trait Derivation:
     else
       NestedSumCodec[T](
         compiletime.constValue[m.Label],
-        compiletime.constValueTuple[m.ElemLabels].toArrayOf[String].frozen,
+        compiletime.constValueTuple[m.ElemLabels].to(Array).clone().frozen,
         summonOrDeriveCases[m.ElemTypes].toArray.frozen,
         m.ordinal,
         defaultCaseIdx(m.elems.hasAnnotations[halotukozak.mcodec.annotation.defaultCase]),
@@ -101,7 +103,7 @@ trait Derivation:
 
   inline def forSealedEnum[T: Made.Of as m]: MCodec[T] = inline m match
     case sm: Made.SumOf[T] =>
-      val caseNames: Array[String]^{} = compiletime.constValueTuple[sm.ElemLabels].toArrayOf[String].frozen
+      val caseNames: Array[String]^{} = compiletime.constValueTuple[sm.ElemLabels].to(Array).clone().frozen
       val values = (summonOrDeriveCases[sm.ElemTypes].toArray.map:
         case s: SingletonCodec[?] => s.value
         case _ => throw ReadFailure(s"forSealedEnum requires every case to be a singleton")).frozen
