@@ -30,30 +30,30 @@ trait Derivation:
       elems.hasAnnotationsByType[(optionalParam, transientDefault, outOfOrder)]
     ProductCodec[T](
       compiletime.constValue[m.Label],
-      compiletime.constValueTuple[m.ElemLabels].toArrayOf[String].frozen,
-      compiletime.summonAll[Tuple.Map[m.ElemTypes, MCodec]].toArrayOf[MCodec[Any]](using containsOnly.refl).frozen,
+      compiletime.constValueTuple[m.ElemLabels].productIterator.asInstanceOf[Iterator[String]].toArray.frozen,
+      compiletime.summonAll[Tuple.Map[m.ElemTypes, MCodec]].productIterator.asInstanceOf[Iterator[MCodec[Any]]].toArray.frozen,
       m.elems
         .mapAs[MadeFieldElem][[e] =>> Any | NotExists]([e <: MadeFieldElem] => elem => elem.default)
-        .toArrayOf[Any | NotExists]
+        .productIterator.asInstanceOf[Iterator[Any | NotExists]].toArray
         .frozen,
-      optionalFlags.toArrayOf[Boolean].frozen,
+      optionalFlags.productIterator.asInstanceOf[Iterator[Boolean]].toArray.frozen,
       emptyBranches[m.ElemTypes].toArray.frozen,
-      transientDefaultFlags.toArrayOf[Boolean].frozen,
-      outOfOrderFlags.toArrayOf[Boolean].frozen,
+      transientDefaultFlags.productIterator.asInstanceOf[Iterator[Boolean]].toArray.frozen,
+      outOfOrderFlags.productIterator.asInstanceOf[Iterator[Boolean]].toArray.frozen,
       m.fromUnsafeArray,
       compiletime
         .constValueTuple[Tuple.Map[m.GeneratedElems, MadeElem.ExtractLabel]]
-        .toArrayOf[String]
+        .productIterator.asInstanceOf[Iterator[String]].toArray
         .frozen,
       m.generatedElems
         .mapAs[GeneratedMadeElem][[e] =>> T -> Any]([e <: GeneratedMadeElem] =>
           elem => outer => elem.apply(outer.asInstanceOf[elem.OuterType]),
         )
-        .toArrayOf[T -> Any]
+        .productIterator.asInstanceOf[Iterator[T -> Any]].toArray
         .frozen,
       compiletime
         .summonAll[Tuple.Map[Tuple.Map[m.GeneratedElems, MadeElem.ExtractOf], MCodec]]
-        .toArrayOf[MCodec[Any]](using containsOnly.refl)
+        .productIterator.asInstanceOf[Iterator[MCodec[Any]]].toArray
         .frozen,
     )
 
@@ -74,7 +74,7 @@ trait Derivation:
     inline if m.hasAnnotation[halotukozak.mcodec.annotation.stringEnum] then
       EnumStringCodec[T](
         compiletime.constValue[m.Label],
-        compiletime.constValueTuple[m.ElemLabels].toArrayOf[String].frozen,
+        compiletime.constValueTuple[m.ElemLabels].productIterator.asInstanceOf[Iterator[String]].toArray.frozen,
         summonOrDeriveCases[m.ElemTypes].toArray.frozen,
         m.ordinal,
       )
@@ -84,7 +84,7 @@ trait Derivation:
         case _ => "_case"
       FlatSumCodec[T](
         compiletime.constValue[m.Label],
-        compiletime.constValueTuple[m.ElemLabels].toArrayOf[String].frozen,
+        compiletime.constValueTuple[m.ElemLabels].productIterator.asInstanceOf[Iterator[String]].toArray.frozen,
         summonOrDeriveCases[m.ElemTypes].toArray.frozen,
         m.ordinal,
         caseKey,
@@ -93,7 +93,7 @@ trait Derivation:
     else
       NestedSumCodec[T](
         compiletime.constValue[m.Label],
-        compiletime.constValueTuple[m.ElemLabels].toArrayOf[String].frozen,
+        compiletime.constValueTuple[m.ElemLabels].productIterator.asInstanceOf[Iterator[String]].toArray.frozen,
         summonOrDeriveCases[m.ElemTypes].toArray.frozen,
         m.ordinal,
         defaultCaseIdx(m.elems.hasAnnotations[halotukozak.mcodec.annotation.defaultCase]),
@@ -101,7 +101,7 @@ trait Derivation:
 
   inline def forSealedEnum[T: Made.Of as m]: MCodec[T] = inline m match
     case sm: Made.SumOf[T] =>
-      val caseNames: Array[String]^{} = compiletime.constValueTuple[sm.ElemLabels].toArrayOf[String].frozen
+      val caseNames: Array[String]^{} = compiletime.constValueTuple[sm.ElemLabels].productIterator.asInstanceOf[Iterator[String]].toArray.frozen
       val values = (summonOrDeriveCases[sm.ElemTypes].toArray.map:
         case s: SingletonCodec[?] => s.value
         case _ => throw ReadFailure(s"forSealedEnum requires every case to be a singleton")).frozen
